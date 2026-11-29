@@ -54,6 +54,7 @@ The plugin then loads in place: an edit to a skill or agent in the clone is live
    - asks which reviewer the repository's pull requests use: the public review workflow, which reviews with Claude, Codex or both (see [The review workflow](#the-review-workflow)), another review bot, or none;
    - writes `.claude/iwol-config.md`, the file every iwol skill reads for the repository's checks, reviewer, CI, merge method and releases;
    - writes the review workflow stub, when you chose the public review workflow;
+   - offers to clean up what `bd init` writes besides the database: its agent instructions in `AGENTS.md`, `CLAUDE.md` and `.claude/settings.json`, which clash with the iwol skills, become one short Beads section in `AGENTS.md`, and its Codex and Cursor files are removed with `git rm`;
    - reports what's still missing, such as `bd`, `gh`, the ignore rule for `.claude/worktrees/`, and the review workflow's secrets;
    - lists local copies of the plugin's skills and agents that the repository should delete, since the plugin now provides them.
 
@@ -87,7 +88,7 @@ Model and Effort are the settings recommended for the session that runs the skil
 | `/iwol:ship` | Commits the session's changes and opens a PR against the base branch (draft by default), or pushes follow-up commits to the branch's open PR. Waits for CI, runs the Claude review loop, marks drafts ready, and merges and cleans up the branch the way the repository's config says. | `opus` | `high` |
 | `/iwol:summarize-and-test` | The same as `/iwol:beads-summarize-and-test` for changes that aren't a wave: summarises a branch or PR, checks it against the code, walks you through manual testing step by step, then fixes what failed and re-tests it. | `opus` | `high` |
 | `/iwol:create-release` | Cuts a production release by merging the Release PR that release-please keeps open, on your explicit go-ahead, after showing its version and changelog and checking new database migrations for destructive statements. Then watches the tag and the GitHub Release, watches the tag's deploy run when the config names a deploy workflow, and verifies production when the config names a version URL. For repositories whose config describes releases. | `opus` | `high` |
-| `/iwol:setup` | Sets up the plugin in a repository, or re-checks one that already uses it: writes `.claude/iwol-config.md`, enables the plugin in `.claude/settings.json`, writes the review workflow stub when the repository uses the public review workflow, and reports what's missing and which local skill or agent copies to delete. | `sonnet` | `high` |
+| `/iwol:setup` | Sets up the plugin in a repository, or re-checks one that already uses it: writes `.claude/iwol-config.md`, enables the plugin in `.claude/settings.json`, writes the review workflow stub when the repository uses the public review workflow, offers to clean up the agent instructions and Codex and Cursor files `bd init` writes, and reports what's missing and which local skill or agent copies to delete. | `sonnet` | `high` |
 
 ### Session names
 
