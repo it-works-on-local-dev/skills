@@ -10,7 +10,7 @@ Set up a repository to use the iwol plugin, or re-check one that already does. T
 Three rules:
 - **Work it out, don't guess.** Every value comes from a file in the repository, a command's output, or the user. When something can't be determined, ask.
 - **Nothing is saved without the user's yes, and a re-check shows only the differences.** Show each file before saving it. If it already exists, show only what would change, and propose a change only where a value differs in substance, never to reword one that already says the same thing.
-- **Stay in your lane.** Don't install tools, change repository or GitHub settings, set secrets or variables, edit the plugin's skills, delete files or commit. With the user's OK you may write the three files above, rename `.claude/beads-config.md`, and a v1 stub moving to v2, with `git mv`, and add `.claude/worktrees/` to `.gitignore`. The one exception to deleting is what `bd init` wrote (Step 1): with the user's OK you may replace its parts of `AGENTS.md`, remove its block from `CLAUDE.md`, remove its hook from `.claude/settings.json`, and `git rm` the files that hold nothing but its content, so every removal can be undone. Leave everything the repository wrote itself as it is.
+- **Stay in your lane.** Don't install tools, change repository or GitHub settings, set secrets or variables, edit the plugin's skills, delete files or commit. With the user's OK you may write the three files above, rename `.claude/beads-config.md`, and a v1 stub moving to v2, with `git mv`, and add `.claude/worktrees/` to `.gitignore`. The one exception to deleting is what `bd init` wrote (Step 1): with the user's OK you may replace its parts of `AGENTS.md`, remove its block from `CLAUDE.md`, remove its hook from `.claude/settings.json`, and remove the files that hold nothing but its content, with `git rm` wherever git can restore them (Step 6). Leave everything the repository wrote itself as it is.
 
 ## Step 1 — Check the plugin and find what's there
 
@@ -44,12 +44,12 @@ Three rules:
   - in `.claude/agents/`: bead workers under any naming, such as `bead-opus-xhigh.md` or `bead-worker-high.md`. That's every `bead-*.md`, and any other agent whose description says beads-implement dispatches beads to it.
 - **What `bd init` wrote.** `bd init` writes its own agent instructions, which repeat the Beads guidance up to four times and clash with the iwol skills: they make `bd` the tracker for every task and say not to use TodoWrite, TaskCreate or `MEMORY.md` files, where the iwol skills use beads only for waves. It also adds Codex and Cursor files. Find its content by the markers and wording below, never by a file's name alone, and treat everything else in these files as the repository's own, to keep as it is:
   - **`AGENTS.md`:** bd's leading `# Agent Instructions` section, which says the project uses **bd** and to run `bd prime`, followed by an architecture blockquote and its `## Quick Reference` and `## Non-Interactive Shell Commands` sections; the block from `<!-- BEGIN BEADS INTEGRATION` to `<!-- END BEADS INTEGRATION -->`; and the block from `<!-- BEGIN BEADS CODEX SETUP` to `<!-- END BEADS CODEX SETUP -->`. The cleanup replaces all of bd's parts with the *Beads section* below, keeping the repository's own sections, and its own text under the `# Agent Instructions` heading, where they are. When nothing of the repository's own is left, the file is a `# Agent Instructions` heading over the section.
-  - **`CLAUDE.md`:** a `# Project Instructions for AI Agents` heading over the same `BEADS INTEGRATION` block, with `Build & Test`, `Architecture Overview` and `Conventions & Patterns` placeholders that still hold only bd's placeholder text. When that's all the file holds, the cleanup is `git rm CLAUDE.md`. When it also has the repository's own content, remove only the block, and bd's placeholders that are still empty.
-  - **`.agents/skills/beads/SKILL.md`, `.agents/skills/beads/agents/openai.yaml`, `.codex/config.toml`, `.codex/hooks.json`, `.cursor/hooks.json` and `.cursor/rules/beads.mdc`:** bd's Beads skill, rules and hooks for Codex and Cursor. `git rm` each one that holds only bd's content: a skill or rule about `bd` alone, a hooks file whose only hooks run `bd`, a `config.toml` with only what bd set. One that also holds the repository's own settings stays; list bd's entries in it in the report for the user to remove.
+  - **`CLAUDE.md`:** a `# Project Instructions for AI Agents` heading over the same `BEADS INTEGRATION` block, with `Build & Test`, `Architecture Overview` and `Conventions & Patterns` placeholders that still hold only bd's placeholder text. When that's all the file holds, the cleanup removes it. When it also has the repository's own content, remove only the block, and bd's placeholders that are still empty.
+  - **`.agents/skills/beads/SKILL.md`, `.agents/skills/beads/agents/openai.yaml`, `.codex/config.toml`, `.codex/hooks.json`, `.cursor/hooks.json` and `.cursor/rules/beads.mdc`:** bd's Beads skill, rules and hooks for Codex and Cursor. Remove each one that holds only bd's content: a skill or rule about `bd` alone, a hooks file whose only hooks run `bd`, a `config.toml` with only what bd set. One that also holds the repository's own settings stays; list bd's entries in it in the report for the user to remove.
   - **`.claude/settings.json`:** a hook entry whose command runs `bd prime`, such as `bd prime --hook-json`, under `hooks.SessionStart`. The cleanup removes that entry, then the `SessionStart` list and the `hooks` key if they're left empty, and keeps every other key, hook and plugin entry as it is. Fold it into the settings change the *Plugin settings* item proposes, so Step 6 shows one file.
   - **`.gitignore`:** bd's `# Beads / Dolt files (added by bd init)` block is useful. Keep it, and propose nothing about it.
 
-  An `AGENTS.md` whose `## Beads` section already says what the one below says, in substance, needs nothing; propose only the differences, as on any re-check. Step 4 may send the user off to run `bd init`, so Step 6 looks again before showing the cleanup; if `bd init` runs only after this setup ends, the next `/iwol:setup` proposes it.
+  An `AGENTS.md` that already has a `## Beads` section, from an earlier cleanup, keeps it where it is: the cleanup removes bd's parts around it without adding a second one, and proposes only where the section differs in substance from the one below, as on any re-check. That's the usual case on a fresh clone of a repository already set up, where `bd init` runs again because the database isn't committed and adds its blocks back. Step 4 may send the user off to run `bd init`, so Step 6 looks again before showing the cleanup; if `bd init` runs only after this setup ends, the next `/iwol:setup` proposes it.
 
 ## Step 2 — Work out the config
 
@@ -231,9 +231,9 @@ Run this step only when Step 1's answer is the public review workflow; with anot
    - `.claude/settings.json`, as the whole file would read, with bd's `bd prime` hook removed if it has one;
    - the stub, unless Step 3 was skipped;
    - the `.gitignore` line;
-   - the `bd init` cleanup (Step 1): first look for bd's content again, since the user may have run `bd init` after Step 4 told them to. Show `AGENTS.md` as it would read, the block removed from a `CLAUDE.md` that keeps the repository's own content, and the `git rm` command for each file that goes, naming what bd wrote in it. Nothing found, nothing shown.
+   - the `bd init` cleanup (Step 1): first look for bd's content again, since the user may have run `bd init` after Step 4 told them to. Show `AGENTS.md` as it would read, the block removed from a `CLAUDE.md` that keeps the repository's own content, and each file that goes, naming what bd wrote in it and how it's removed (below). Nothing found, nothing shown.
 
-   Save each on the user's yes; one yes can cover several if the user says so. When migrating, run the `git mv` first, then write the new content. Remove files only with `git rm`, never a plain delete, so the removal can be undone until it's committed.
+   Save each on the user's yes; one yes can cover several if the user says so. When migrating, run the `git mv` first, then write the new content. Remove a file the last commit has, unchanged since (`git status --short <path>` prints nothing for it), with `git rm`, never a plain delete, so it can be restored until the removal is committed. Git can't restore any other file bd wrote, such as one `bd init` just wrote and nobody has committed, or one only staged: `git rm` fails on an untracked file and needs `-f` for a staged one. For each of those, show what's in it, say git can't restore it, and on that yes delete it (`git rm -f <path>` when it's staged, otherwise a plain `rm <path>`).
 2. Report what's ready and what's missing:
    - whether the plugin is loaded, and if not, why and the fix;
    - each file, written or left as it was;
@@ -261,15 +261,15 @@ Run this step only when Step 1's answer is the public review workflow; with anot
 
 ## Beads section
 
-The section the `bd init` cleanup (Step 1) puts in `AGENTS.md` in place of bd's parts, where bd's first part stood, word for word:
+The section the `bd init` cleanup (Step 1) puts in `AGENTS.md` in place of bd's parts, where bd's first part stood, word for word, unless the file already has a `## Beads` section (Step 1):
 
 ```markdown
 ## Beads
 
 Plans become beads (work items in the `bd` CLI) and run on parallel sub-agents through the iwol plugin's skills, which read this repo's settings from [.claude/iwol-config.md](.claude/iwol-config.md).
 
-- Create, run, and wrap up beads only through `/iwol:beads-decompose-plan`, `/iwol:beads-implement`, `/iwol:beads-summarize-and-test`, and `/iwol:beads-ship`. Don't use `bd` as a general task tracker, or `bd remember` in place of auto-memory.
-- Never re-run `bd init`: it writes its own agent instructions into this file, `CLAUDE.md` and `.claude/settings.json`, and adds Codex and Cursor files. Don't `bd dolt push` unless asked, since it publishes the issue history to the git remote.
+- Create, run, and wrap up beads only through `/iwol:beads-decompose-plan`, `/iwol:beads-implement`, `/iwol:beads-summarize-and-test`, and `/iwol:beads-ship`, or run one bead on its own with `/iwol:run-side-quest`. Don't use `bd` as a general task tracker, or `bd remember` in place of auto-memory.
+- Run `bd init` only in a checkout that has no Beads database, then run `/iwol:setup` to clean up what it writes: its own agent instructions in this file, `CLAUDE.md` and `.claude/settings.json`, and Codex and Cursor files. Don't `bd dolt push` unless asked, since it publishes the issue history to the git remote.
 - Never stage `.beads/issues.jsonl`, Beads' passive export.
 ```
 
@@ -347,7 +347,7 @@ jobs:
 - Don't install tools, change repository or GitHub settings, set secrets or variables, or add any workflow other than the review stub.
 - Don't write a stub when the repository uses another review bot or none, or in a repository whose `.github/workflows/code-review.yml` or `.github/workflows/claude-code-review.yml` is triggered by `on: workflow_call`.
 - Don't put skills or agents into the repository: the plugin ships them. Local copies are listed for the user to delete, not deleted.
-- Don't remove anything but what `bd init` wrote, found by its markers and content, and only with `git rm` on the user's yes. Keep bd's `.gitignore` block.
+- Don't remove anything but what `bd init` wrote, found by its markers and content, and only on the user's yes, with `git rm` wherever git can restore the file (Step 6). Keep bd's `.gitignore` block.
 - Don't guess the CI, Releases, format or refresh lines: read them from the repository, mark them as inferred, and ask for what it doesn't show.
 - Don't edit the plugin's other skills; anything specific to the repository belongs in the config.
 - Don't save anything without the user's yes, and don't commit.

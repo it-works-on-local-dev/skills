@@ -54,7 +54,7 @@ The plugin then loads in place: an edit to a skill or agent in the clone is live
    - asks which reviewer the repository's pull requests use: the public review workflow, which reviews with Claude, Codex or both (see [The review workflow](#the-review-workflow)), another review bot, or none;
    - writes `.claude/iwol-config.md`, the file every iwol skill reads for the repository's checks, reviewer, CI, merge method and releases;
    - writes the review workflow stub, when you chose the public review workflow;
-   - offers to clean up what `bd init` writes besides the database: its agent instructions in `AGENTS.md`, `CLAUDE.md` and `.claude/settings.json`, which clash with the iwol skills, become one short Beads section in `AGENTS.md`, and its Codex and Cursor files are removed with `git rm`;
+   - offers to clean up what `bd init` writes besides the database: its agent instructions in `AGENTS.md`, `CLAUDE.md` and `.claude/settings.json`, which clash with the iwol skills, become one short Beads section in `AGENTS.md`, and its Codex and Cursor files are removed;
    - reports what's still missing, such as `bd`, `gh`, the ignore rule for `.claude/worktrees/`, and the review workflow's secrets;
    - lists local copies of the plugin's skills and agents that the repository should delete, since the plugin now provides them.
 
