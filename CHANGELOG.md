@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.2.0](https://github.com/it-works-on-local-dev/skills/compare/v2.1.0...v2.2.0) (2026-12-02)
+
+
+### Features
+
+* have setup offer to clean up what bd init writes ([#68](https://github.com/it-works-on-local-dev/skills/issues/68)) ([e5fd2bd](https://github.com/it-works-on-local-dev/skills/commit/e5fd2bd9bad5254fb088b2137cb49459d597564c))
+
+
+### Bug Fixes
+
+* keep a /review on a Dependabot PR off the review stub's self-hosted runners ([#69](https://github.com/it-works-on-local-dev/skills/issues/69)) ([e81b9ad](https://github.com/it-works-on-local-dev/skills/commit/e81b9ad4cf454899b4b78cc2fda81870e96176d6))
+* name the summarize-and-test session only once the plan is built ([#66](https://github.com/it-works-on-local-dev/skills/issues/66)) ([d9229a1](https://github.com/it-works-on-local-dev/skills/commit/d9229a169921fd8b65090bbd024539415e48296a))
+
 ## [2.1.0](https://github.com/it-works-on-local-dev/skills/compare/v2.0.0...v2.1.0) (2026-11-26)
 
 
