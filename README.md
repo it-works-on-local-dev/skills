@@ -51,7 +51,7 @@ The plugin then loads in place: an edit to a skill or agent in the clone is live
    This writes `.claude/settings.json`, which turns the plugin on for everyone who clones the repository and has the marketplace registered. Commit it. Keep `--scope project`: without it, the plugin is turned on in every project on your computer instead. Never add `extraKnownMarketplaces` to that file: the marketplace's source differs from computer to computer (GitHub on most, a local clone for someone developing the plugin).
 
 2. In Claude Code, in the repository, run `/iwol:setup`. It:
-   - asks which reviewer the repository's pull requests use: the public review workflow, which reviews with Claude, Codex or both (see [The review workflow](#the-review-workflow)), another review bot, or none;
+   - asks which reviewer the repository's pull requests use: the public review workflow, which reviews with Claude, Codex, Antigravity (experimental) or a mix (see [The review workflow](#the-review-workflow)), another review bot, or none;
    - writes `.claude/iwol-config.md`, the file every iwol skill reads for the repository's checks, reviewer, CI, merge method and releases;
    - writes the review workflow stub, when you chose the public review workflow;
    - offers to clean up what `bd init` writes besides the database: its agent instructions in `AGENTS.md`, `CLAUDE.md` and `.claude/settings.json`, which clash with the iwol skills, become one short Beads section in `AGENTS.md`, and its Codex and Cursor files are removed;
@@ -180,11 +180,11 @@ A bare `/ship` is Claude Code's own command, not this plugin's: it opens a PR wi
 
 The plugin's PR skills read the reviews on a pull request and act on them. They work with any of three set-ups, which `/iwol:setup` asks about:
 
-- the public review workflow in [`it-works-on-local-dev/code-review`](https://github.com/it-works-on-local-dev/code-review), with Claude, Codex or both as the engine;
+- the public review workflow in [`it-works-on-local-dev/code-review`](https://github.com/it-works-on-local-dev/code-review), with Claude, Codex or Antigravity (experimental), or a mix of them, as the engine;
 - another review bot;
 - no reviewer.
 
-The workflow's own README covers calling it, creating the GitHub App it posts as, the Codex credentials, and its versioning. You don't need to write the calling workflow yourself: `/iwol:setup` writes the stub for you when you choose this reviewer, as `.github/workflows/code-review.yml` calling `code-review.yml@v2`, the tag that moves to each compatible 2.x release. A repository whose stub still calls `claude-code-review.yml@v1`, frozen at 1.2.1 with Claude as its only engine, keeps working: the PR skills read both versions' signals, and `/iwol:setup` offers to move the stub to v2 when it re-checks the repository.
+The workflow's own README covers calling it, creating the GitHub App it posts as, the Codex and Antigravity credentials, and its versioning. You don't need to write the calling workflow yourself: `/iwol:setup` writes the stub for you when you choose this reviewer, as `.github/workflows/code-review.yml` calling `code-review.yml@v2`, the tag that moves to each compatible 2.x release. A repository whose stub still calls `claude-code-review.yml@v1`, frozen at 1.2.1 with Claude as its only engine, keeps working: the PR skills read both versions' signals, and `/iwol:setup` offers to move the stub to v2 when it re-checks the repository.
 
 ## Checks this repository runs on itself
 
