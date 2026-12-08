@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0](https://github.com/it-works-on-local-dev/skills/compare/v2.2.0...v2.3.0) (2026-12-08)
+
+
+### Features
+
+* offer Antigravity as a review engine in setup and the PR skills ([#70](https://github.com/it-works-on-local-dev/skills/issues/70)) ([009e657](https://github.com/it-works-on-local-dev/skills/commit/009e657165c6606d081089d375ecd53b390cf93c))
+
 ## [2.2.0](https://github.com/it-works-on-local-dev/skills/compare/v2.1.0...v2.2.0) (2026-12-02)
 
 
