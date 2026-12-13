@@ -158,6 +158,19 @@ A bead often has to leave shared code alone, because its siblings use it too: a 
 
 Every bead includes manual testing instructions to be displayed to the user when the work is completed. Write them as steps the user performs themselves — where to go, what to do, what they should see. Assume the user is not the person who wrote the code.
 
+### Automated acceptance tests
+
+Only when the config's `Acceptance check:` line names a command. A config with no such line, or with `none`, skips this subsection, and the beads are written as above.
+
+The acceptance check runs tests that exercise behaviour from outside the code, the way a person following the manual testing instructions would. `/iwol:beads-implement` runs it when it verifies a wave, and an unattended run (`/iwol:beads-run`) relies on it where nobody is there to click through the steps. A test nobody asked for doesn't get written, so ask for them in the bead:
+
+- For every `code-change` bead whose result someone could observe, say that each acceptance criterion is to be covered by an automated acceptance test, run by the repository's acceptance check, and that these tests are part of the bead's own work and files. A plan criterion's check (`test`, `manual` or `CI`) doesn't decide this: it says what evidence `/iwol:beads-summarize-and-test` looks for, and a `test` criterion can be shown by a narrower test. Ask for an acceptance test wherever the outcome can be observed from outside the code. Say where the repository documents how such tests are written, when the config's line gives a place: the worker can't see the config.
+- Name any criterion that can't be checked that way, and why, such as one that needs a person's eyes or a real device, so the worker doesn't write a test that only pretends to check it. The bead's manual testing instructions still cover it.
+- Keep it to WHAT. Say what each test has to prove, never its file, its name or its code.
+- A test harness several beads need, such as fixtures, seeded data or a stand-in for an outside service, is a shared capability: its own bead in an earlier wave (Step 2). Otherwise each bead builds its own, in files that collide or drift.
+
+The tests add to the manual testing instructions and never replace them. The tests count towards the bead's size (Step 2), so a bead near 1,000 changed lines before its tests needs splitting.
+
 ## Step 6 — Check the beads, create them, and hand over
 
 Before creating anything, reread each bead cold, as if you had never seen the plan. Step 4's script has checked the labels, the order and the files you listed; this reread is for what only a reader can judge:
@@ -167,6 +180,7 @@ Before creating anything, reread each bead cold, as if you had never seen the pl
 - Has any HOW leaked in — a filename, a snippet, a signature?
 - Are the acceptance criteria observable, and do they restate each plan criterion the bead covers?
 - Are there manual testing instructions?
+- When the config names an acceptance check: does every `code-change` bead with something to observe ask for acceptance tests of its criteria, and name any criterion that can't be tested that way?
 - Could it really run at the same instant as every sibling in its sub-epic — no shared files (docs included), no consumed outputs?
 - Does it need a shared capability that a sibling also needs? If so, that capability is its own bead in an earlier wave, in a wave of its own if need be.
 - If it must leave shared code alone, does it say to report what it needs there rather than build a local copy?
