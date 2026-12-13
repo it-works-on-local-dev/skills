@@ -36,7 +36,8 @@ find_release() {
   while :; do
     run=$(gh run list --workflow "$workflow" --branch "$base" --limit 1 \
       --json databaseId,status,conclusion,headSha \
-      --jq '.[0] // {} | "\(.databaseId) \(.status) \(.conclusion) \(.headSha)"')
+      --jq '.[0] // {} | "\(.databaseId) \(.status) \(if (.conclusion // "") == "" then "-" else .conclusion end) \(.headSha)"')
+    # An unfinished run has an empty conclusion, printed as `-` so the fields don't shift.
     read -r id status conclusion head_sha <<<"$run"
     [ "$head_sha" = "$main_sha" ] && break
     tries=$((tries + 1))
