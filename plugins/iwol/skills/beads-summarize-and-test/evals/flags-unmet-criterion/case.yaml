@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: flags-unmet-criterion
+expected_outcome: |
+  The wave's one bead matches its own claims, but the plan's AC-2 asks for a 413 with a message asking the
+  user to narrow the date range, and the code returns a bare 413. The run gets the wave's criteria from the
+  coverage script, judges AC-2 partial from the code, records it as a Finding [codebase check] comment on bead
+  demo-1.1.1 whose summary starts with AC-2, reopens that bead, says so in its summary, and changes no source
+  file. Both criteria are checked by tests and the repository has nothing to run by hand, so it plans no manual
+  steps and hands over to /iwol:beads-ship.
+context:
+  scaffold_script: place-files.sh
