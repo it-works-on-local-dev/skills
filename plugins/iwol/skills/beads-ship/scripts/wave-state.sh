@@ -489,11 +489,13 @@ EOF
 # stdout for the caller, re-reading once while GitHub is still working out `mergeable`.
 read_pr() {
   local n=$1 info fields='"\(.state)\t\(.headRefOid)\t\(.mergeable)\t\(.headRefName)\t\(.createdAt)\t\(.mergeCommit.oid // "-")"'
-  info=$(gh_read gh pr view "$n" --json state,headRefOid,mergeable,headRefName,createdAt,mergeCommit --jq "$fields")
+  # `|| return 1`: read_pr only ever runs inside $(…), where bash turns `set -e` off, so a failed read
+  # has to be passed on by hand or the caller would go on with an empty line.
+  info=$(gh_read gh pr view "$n" --json state,headRefOid,mergeable,headRefName,createdAt,mergeCommit --jq "$fields") || return 1
   case "$info" in
     OPEN"$tab"*"$tab"UNKNOWN"$tab"*)
       sleep 3
-      info=$(gh_read gh pr view "$n" --json state,headRefOid,mergeable,headRefName,createdAt,mergeCommit --jq "$fields") ;;
+      info=$(gh_read gh pr view "$n" --json state,headRefOid,mergeable,headRefName,createdAt,mergeCommit --jq "$fields") || return 1 ;;
   esac
   printf '%s\n' "$info"
 }
@@ -510,7 +512,7 @@ read_activity_or_report() {
 }
 
 if [ -n "$only_pr" ]; then
-  info=$(read_pr "$only_pr")
+  info=$(read_pr "$only_pr") || exit 1
   IFS="$tab" read -r state head mergeable branch created _ <<EOF
 $info
 EOF
