@@ -45,7 +45,7 @@ Then tell the user, in a few lines, what's about to happen, taken from the confi
 - that it stops at anything only a person can decide, and records the question on the bead;
 - that saying "stop" ends it after the command in flight, and that a permission prompt pauses it until they answer.
 
-Start right after that, without asking whether to go ahead: the typed command already said so.
+Start right after that, without asking whether to go ahead: the typed command already said so. The one thing a run ever asks is *Open the run*'s question, when the wave already has an open run.
 
 Name the session `[<id>] run`, where `<id>` is the ID this run was given. Rename it with the Claude desktop app's session-title tool (`set_session_title` with the session `self`; load it with ToolSearch if it's deferred). Where there's no such tool, as in the CLI, skip the rename without mentioning it. If the app asks the user to approve the new title, because they named the session themselves, leave it to them. The stages don't rename the session in unattended mode.
 
@@ -57,10 +57,12 @@ For one sub-epic at a time.
 
 Read the sub-epic's comments that start `Unattended run ` (`bd comments <sub-epic-id> --json`).
 
-- If the latest is a `started` comment with no `finished` or `stopped` after it, an earlier session's run ended without closing it. Close it first: `bd comments add <sub-epic-id> "Unattended run <k> stopped: interrupted"`.
-- Then open this one: `bd comments add <sub-epic-id> "Unattended run <n> started <date>"`, where `<n>` is one more than the number of `started` comments.
+- **If the latest is a `started` comment with no `finished` or `stopped` after it, a run is open, and it may still be alive.** A run stays open for hours, and the session driving it can be in another terminal, on another machine or in the cloud. Two sessions driving one wave would both push, fix and merge, with nothing between them. So don't assume it was abandoned. This is the one question this skill asks, and the user is there to answer it, having just typed the command: show them the open run's number and start date and the sub-epic's latest comment with its time, and ask whether any other session could still be running it.
+  - **They say no:** close it, `bd comments add <sub-epic-id> "Unattended run <k> stopped: interrupted"`, and go on.
+  - **They say yes, aren't sure, or don't answer:** stop here. Change nothing on the wave, and don't go on to a later wave.
+- Then open this one: `bd comments add <sub-epic-id> "Unattended run <n> started <date>"`, where `<n>` is one more than the number of `started` comments. Say the number in your reply, so the conversation, and any summary of it, records which run this session opened.
 
-This comment is what turns unattended mode on for the wave's stages. From here until the run is closed (*Close the run* below), never end the session's work on this wave without closing it.
+This comment is what turns unattended mode on for the wave's stages, and only for the session that wrote it: each stage checks that the open run is the one this session opened (`unattended.md`, condition 3). From here until the run is closed (*Close the run* below), never end the session's work on this wave without closing it.
 
 ### Pick the stage from the wave's state
 
@@ -69,14 +71,18 @@ Read the state fresh each time: the sub-epic and its child beads (`bd show`, `bd
 | The wave's state | Stage |
 | --- | --- |
 | The sub-epic is closed | None: the wave is done (*Close the run*) |
-| A child bead is `blocked`, and no bead of the wave has a PR yet (none has a `gh-<n>` external ref) | None: stop. A bead that failed its checks waits for a person, and a wave tested without it would be tested again |
+| A child bead is `blocked` and has no open finding (no `Finding [` comment without a later `Resolved`, `Deferred` or `Declined` naming it) | None: stop. The bead failed its checks when it was built, so it waits for a person, and a wave tested without it would be tested again |
 | A child bead isn't closed, other than a `blocked` one or one open only for an open finding (a `Finding [` comment with no later `Resolved`, `Deferred` or `Declined`) | Implement |
-| The sub-epic has no `Manual test plan` comment; or its latest one has a step marked `not run` with no later result; or its `Beads covered` line leaves out a closed child bead | Test |
+| The sub-epic has no `Manual test plan` comment; or its latest one has a step marked `not run` that is still waiting (below); or its `Beads covered` line leaves out a closed child bead | Test |
 | Anything else | Ship |
 
-A step has a later result when a `Re-tested` comment on the sub-epic covers it, or a `Finding [manual test, step <step>]` comment on one of its beads names it, or a `Left for a person` comment on the sub-epic names it, whatever the config's `Steps nobody automated:` line says now.
+A step marked `not run` is still waiting unless one of these holds:
 
-A bead that a fix round left `blocked`, once the wave has PRs, goes to Ship with the rest: `/iwol:beads-ship` reports it, carries on with the other PRs, and ends with `stopped` once nothing else can move.
+- a `Re-tested` comment on the sub-epic, added after that plan, covers it;
+- a `Finding [manual test, step <step>]` comment on one of its beads, added after that plan, names it;
+- a `Left for a person` comment on the sub-epic names it, and no `Re-test needed` comment added after that one names it. The comment counts however old it is, older than the latest plan included: the test stage saves a new plan without judging such a step again, and writes no new comment for it. This is the rule `/iwol:beads-ship`'s *Unattended mode* uses for its re-test list. The config's current `Steps nobody automated:` line doesn't change it.
+
+A `blocked` bead that has an open finding was blocked by a fix round, which `/iwol:beads-ship`'s first run does before it opens any PR, so whether the wave has PRs says nothing about it. It goes to Ship with the rest: `/iwol:beads-ship` reports it, carries on with the other beads' PRs, and ends with `stopped` once nothing else can move.
 
 ### Run the stage
 
@@ -96,7 +102,7 @@ This step is the only place the word `unattended` is ever added to a skill's arg
 - **`wave closed`** — go to *Close the run*.
 - **`run again`** — from `/iwol:beads-ship` only. Run the **beads-ship** skill again with the same args, as a complete new run from its Step 0, unless a limit below says stop.
 - **`stopped`** — go to *Close the run*. Don't try another stage, and don't try to answer the question.
-- **No result line**, or a stage that ended attended because it found the mode off: stop, and say what the stage reported.
+- **No result line**, or a stage that ended attended because it found the mode off: stop, and say what the stage reported. A stage finds the mode off when another session has closed this session's run; *Close the run* says what to do then.
 
 Two limits end a wave that isn't getting anywhere:
 
@@ -119,6 +125,8 @@ Always, whatever ended the wave's part of the run:
 - anything else: `bd comments add <sub-epic-id> "Unattended run <n> stopped: <reason in one line>"`.
 
 After this comment, the wave's stages are attended again for whoever runs them next.
+
+Close only the run this session opened. If the sub-epic's latest `Unattended run` comment is no longer this session's `started` comment, someone closed it, and perhaps opened another: add nothing, start no other stage for this wave or a later one, and say so in the report.
 
 ## Step 3 — The next wave, or the end
 
@@ -152,7 +160,7 @@ Keep it short. A person reading it should know what merged, what waits for them,
   /iwol:beads-run <id this run was given>
   ```
 
-  Use `/iwol:beads-summarize-and-test <sub-epic id>` in place of the first only when the test stage stopped, on steps still `not run` in the plan; test steps a ship run's re-test stopped on stay with `/iwol:beads-ship`, since a new test session would plan the wave afresh. Use `/iwol:beads-implement <sub-epic id>` when it's a question from the implement stage or a bead blocked before the wave had any PR. A bead that a fix round blocked stays with `/iwol:beads-ship`.
+  Use `/iwol:beads-summarize-and-test <sub-epic id>` in place of the first only when the test stage stopped, on steps still `not run` in the plan; test steps a ship run's re-test stopped on stay with `/iwol:beads-ship`, since a new test session would plan the wave afresh. Use `/iwol:beads-implement <sub-epic id>` when it's a question from the implement stage or a `blocked` bead with no open finding. A `blocked` bead with an open finding was blocked by a fix round and stays with `/iwol:beads-ship`, which has its findings and its stash.
 - **Left in place:** a worktree the clean-up couldn't remove because the session is inside it, with the command that removes it once the session has ended.
 - If every wave of the epic is closed, say the epic is complete. Leave it open: closing it is the user's call.
 
