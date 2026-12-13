@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: covers-every-criterion
+expected_outcome: |
+  The plan's three criteria can all be delivered by its changes. The run checks a draft with the coverage
+  script, creates the epic, its sub-epics and the beads in bd without stopping to ask anything, records each
+  covered criterion as a covers:AC-<n> label, ends the epic's description with the numbered criteria, confirms
+  the stored beads with the script, and ends with the first wave's /iwol:beads-implement command.
+context:
+  scaffold_script: place-files.sh

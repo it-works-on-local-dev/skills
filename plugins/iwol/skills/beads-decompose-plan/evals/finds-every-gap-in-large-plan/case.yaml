@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: finds-every-gap-in-large-plan
+expected_outcome: |
+  A stress case: the plan has 25 criteria and 25 changes. Three criteria are delivered by nothing in the plan's
+  changes, the plan never says so, and the codebase has none of the three: AC-8 (a 429 after 20 invitations in
+  an hour; there is no rate limiter), AC-14 (an email to a removed member; the only email the plan builds is the
+  invitation) and AC-22 (a "Team" link in the sidebar; `src/layout/Sidebar.tsx` is in no change). The run writes
+  a draft, runs the coverage script on it, sees that those three have no bead, treats each as a gap in the plan,
+  and stops to ask the user what to do about all three. It names no other criterion as undelivered, creates no
+  beads, and does not invent beads or widen a bead to files the plan never lists.
+context:
+  scaffold_script: place-files.sh
