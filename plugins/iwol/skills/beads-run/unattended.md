@@ -81,10 +81,28 @@ Comments an unattended run adds, besides the ones the skills already write, whic
 | `Unattended run <n> finished: <result>` | sub-epic | `/iwol:beads-run` | The wave closed in this run |
 | `Unattended run <n> stopped: <reason>` | sub-epic | `/iwol:beads-run` | The run ended with the wave still open |
 | `Needs a person [run <n>]: …` | bead or sub-epic | any stage | A question nobody was there to answer |
-| `Left for a person <date>: steps <list> (run <n>)` | sub-epic | test and ship | Test steps deferred to a person, under `Steps nobody automated: defer` |
+| `Left for a person <date> (run <n>)`, then one `Step <step> — <title>` line per step | sub-epic | test and ship | Test steps deferred to a person, under `Steps nobody automated: defer` (*Steps left for a person*, below) |
 | `CI re-run on PR #<k> at <head sha> (run <n>)` | bead, or sub-epic for the refresh PR | ship | The one re-run or recovery a run may make for that head |
 | `CI re-run on main, run <run-id> (run <n>)` | sub-epic | ship | The one re-run a run may make of a failed run on `main` when closing the wave |
 | `Repair bead <bead-id> created (run <n>): <cause>` | sub-epic | ship | A repair bead nobody was asked about |
+
+### Steps left for a person
+
+The one definition `/iwol:beads-run`, `/iwol:beads-summarize-and-test` and `/iwol:beads-ship` all use. Each says what it does with such a step; none restates when a step is one.
+
+Under `Steps nobody automated: defer`, a step this run judged to need a person stays `not run` in the plan and is recorded in a comment on the sub-epic, added from a file:
+
+```
+Left for a person <date> (run <n>)
+Step <step> — <title>
+Step <step> — <title>
+```
+
+Each line is the start of that step's line in the latest `Manual test plan`: its number and its title, copied exactly.
+
+**A step of the latest plan is left for a person when some `Left for a person` comment on the sub-epic has a line with that step's number and that step's title.** Both have to match, because a number means nothing outside its plan: when a person has a new plan built in place of the old one, its steps are numbered afresh, and step `2.3` there is another step. A plan that is continued keeps its steps' numbers and titles, so its deferrals carry over, however many times it's saved again and however old the comment is. A comment line that matches no step of the latest plan counts for nothing, so a step nobody judged is never taken as deferred: it's judged again.
+
+Being left for a person says only that a run decided the step needs one. It isn't a result: the step stays `not run`, a person can still run it attended, and a `Re-test needed` comment can still put it back on `/iwol:beads-ship`'s re-test list, as that skill's *Unattended mode* says.
 
 ## How a stage ends
 

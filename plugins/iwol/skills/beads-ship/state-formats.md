@@ -399,14 +399,14 @@ Unattended run <n> started <date>
 Unattended run <n> finished: <result>
 Unattended run <n> stopped: <reason>
 Needs a person [run <n>]: <the question>
-Left for a person <date>: steps <step>, <step>, … (run <n>)
+Left for a person <date> (run <n>)        then one line per step: Step <step> — <title>
 CI re-run on PR #<k> at <head sha> (run <n>)
 CI re-run on main, run <run-id> (run <n>)
 Repair bead <bead-id> created (run <n>): <cause>
 ```
 
 - **Written by** `/iwol:beads-run` (the three `Unattended run` forms, on the sub-epic) and by the three stage skills in their *Unattended mode*.
-- **Read by** the skills' *Unattended mode* sections and `/iwol:beads-run`, straight from `bd comments <id> --json`. No script reads them: `wave-state.sh` and `coverage.py` print nothing for them, so a step a `Left for a person` comment names still shows in `wave-state.sh`'s `retest` and `group-left` lines, and beads-ship's *Unattended mode* says how to read those.
+- **Read by** the skills' *Unattended mode* sections and `/iwol:beads-run`, straight from `bd comments <id> --json`. No script reads them: `wave-state.sh` and `coverage.py` print nothing for them, so a step left for a person still shows in `wave-state.sh`'s `retest` and `group-left` lines, and beads-ship's *Unattended mode* says how to read those. A `Left for a person` line counts only for a step of the latest plan with the same number and title (*Steps left for a person* in `../beads-run/unattended.md`), since a step's number means nothing outside its plan.
 - **They change no other form.** An unattended run saves the same `Manual test plan`, with the same results, and writes the same `Finding`, `Re-tested` and `Ship session` comments as an attended one. How a step got its result goes in the plan's notes, which no skill parses.
 - **On a `blocked` bead, none of them is written.** What would go on it, a `Needs a person` question or a `CI re-run on PR` record, goes on the sub-epic instead, naming the bead: a blocked bead's latest comment with none of this file's prefixes is taken for its blocked note.
 - An attended run ignores them all: it reads the same state and asks the person the question itself.

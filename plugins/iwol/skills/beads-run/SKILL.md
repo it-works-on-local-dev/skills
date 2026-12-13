@@ -84,7 +84,7 @@ A step marked `not run` is still waiting unless one of these holds:
 
 - a `Re-tested` comment on the sub-epic, added after that plan, covers it;
 - a `Finding [manual test, step <step>]` comment on one of its beads, added after that plan, names it;
-- a `Left for a person` comment on the sub-epic names it. The comment counts however old it is, older than the latest plan included, and whatever came after it: the test stage leaves such a step as it is, saves a new plan without judging it again, and writes no new comment for it, so nothing the test stage could do would change it. A `Re-test needed` comment that names the step later doesn't send it back here either: it puts the step on `/iwol:beads-ship`'s re-test list, and that skill's *Unattended mode* deals with it. The config's current `Steps nobody automated:` line doesn't change any of this.
+- it is left for a person, as *Steps left for a person* in `unattended.md` defines it: a `Left for a person` comment has a line with this step's number and title. That holds however old the comment is and whatever came after it, since the test stage leaves such a step as it is and nothing it could do would change it. A `Re-test needed` comment that names the step later doesn't send it back here either: it puts the step on `/iwol:beads-ship`'s re-test list, and that skill's *Unattended mode* deals with it. A step whose number a comment names under another title isn't left for a person: the comment belongs to a plan since replaced, and the test stage has to judge this step. The config's current `Steps nobody automated:` line doesn't change any of this.
 
 A `blocked` bead that has an open finding was blocked by a fix round, which `/iwol:beads-ship`'s first run does before it opens any PR, so whether the wave has PRs says nothing about it. It goes to Ship with the rest: `/iwol:beads-ship` reports it, carries on with the other beads' PRs, and ends with `stopped` once nothing else can move.
 
@@ -154,7 +154,7 @@ Keep it short. A person reading it should know what merged, what waits for them,
 - **Merged:** the PRs this run merged, with links.
 - **Ready, waiting for a person:** PRs the run took to ready and didn't merge, each with the condition that held it.
 - **Needs a person:** each open `Needs a person [run <n>]` question, in full, with the bead it's on.
-- **Left for a person:** the test steps deferred under `Steps nobody automated: defer`, from the `Left for a person` comments, by wave.
+- **Left for a person:** the steps of each wave's latest test plan that are left for a person (`unattended.md`), with their titles. Leave out a comment's line that matches no step of the latest plan.
 - **Decided without a person:** repair beads the run created, and CI runs it re-ran or recovered.
 - **What to type next.** When a wave waits on a person, the attended command that asks them its questions, then this command again to carry on, each in its own `text` block with the real ids:
 
