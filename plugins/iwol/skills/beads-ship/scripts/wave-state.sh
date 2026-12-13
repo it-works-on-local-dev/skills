@@ -525,13 +525,16 @@ fi
 # bd: the sub-epic, its beads and their comments. bd prints JSON only, so python3 reads it.
 # ---------------------------------------------------------------------------------------------
 command -v bd >/dev/null 2>&1 || die "bd isn't installed"
+# -X utf8 below: bd writes UTF-8, and without it Python reads and prints in the platform's default
+# encoding (cp1252 on Windows), where the "—" in a plan's Step and Group lines never matches.
+# -I ignores PYTHONUTF8, so the flag is the only way to set it.
 command -v python3 >/dev/null 2>&1 ||
   die "python3 isn't installed, and reading bd's JSON needs it; --pr <PR> still reads a PR without it"
 bd show "$sub" --json >"$tmp/sub.json" 2>"$err" || die "bd show $sub failed: $(head -n 1 "$err")"
 bd children "$sub" --json >"$tmp/children.json" 2>"$err" || die "bd children $sub failed: $(head -n 1 "$err")"
 bd comments "$sub" --json >"$tmp/sub-comments.json" 2>"$err" || die "bd comments $sub failed: $(head -n 1 "$err")"
 
-ids=$(python3 -I - "$tmp" <<'PY'
+ids=$(python3 -I -X utf8 - "$tmp" <<'PY'
 import json, os, sys
 tmp = sys.argv[1]
 sub = json.load(open(os.path.join(tmp, "sub.json")))[0]
@@ -554,11 +557,11 @@ done
 if [ "$deferred_from_pr" = yes ] && [ "$epic" != - ]; then
   # The epic's other waves' beads, where a deferral straight from triage lands.
   bd children "$epic" --json >"$tmp/waves.json" 2>"$err" || die "bd children $epic failed: $(head -n 1 "$err")"
-  waves=$(python3 -I -c 'import json, sys; [print(c["id"]) for c in (json.load(open(sys.argv[1])) or []) if c["id"] != sys.argv[2]]' \
+  waves=$(python3 -I -X utf8 -c 'import json, sys; [print(c["id"]) for c in (json.load(open(sys.argv[1])) or []) if c["id"] != sys.argv[2]]' \
     "$tmp/waves.json" "$sub") || die "couldn't read bd's JSON for $epic"
   for w in $waves; do
     bd children "$w" --json >"$tmp/wave-$w.json" 2>"$err" || die "bd children $w failed: $(head -n 1 "$err")"
-    others=$(python3 -I -c 'import json, sys; [print(c["id"]) for c in (json.load(open(sys.argv[1])) or [])]' \
+    others=$(python3 -I -X utf8 -c 'import json, sys; [print(c["id"]) for c in (json.load(open(sys.argv[1])) or [])]' \
       "$tmp/wave-$w.json") || die "couldn't read bd's JSON for $w"
     for o in $others; do
       bd comments "$o" --json >"$tmp/o-$o.json" 2>"$err" || die "bd comments $o failed: $(head -n 1 "$err")"
@@ -572,7 +575,7 @@ fi
 #               (lists joined with |, - when empty)
 #   refresh.tsv the latest Refresh PR number, and the sha of the latest Refresh merged or
 #               Refresh not needed comment; then the latest Refresh merged PR number
-python3 -I - "$tmp" "$sub" >"$tmp/bd.out" <<'PY' || die "couldn't read bd's JSON for $sub"
+python3 -I -X utf8 - "$tmp" "$sub" >"$tmp/bd.out" <<'PY' || die "couldn't read bd's JSON for $sub"
 import json, os, re, sys
 
 tmp, sub_id = sys.argv[1], sys.argv[2]
