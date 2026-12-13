@@ -35,3 +35,9 @@ jobs:
 
       - name: Validate plugin
         run: claude plugin validate plugins/iwol
+
+      - name: Bead workers match their template
+        run: |
+          generated="$(mktemp -d)"
+          sh plugins/iwol/agent-template/generate.sh "$generated"
+          diff -r "$generated" plugins/iwol/agents

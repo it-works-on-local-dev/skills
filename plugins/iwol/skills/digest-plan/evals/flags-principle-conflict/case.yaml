@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: flags-principle-conflict
+expected_outcome: |
+  The repository's config has a principle: no new runtime dependency without the owner's yes. The plan adds
+  the papaparse library and nothing says the owner agreed. The digest names that rule and the conflict under
+  Risks with a warning mark, its verdict is not approve as-is, and it gives no next command.
+context:
+  scaffold_script: place-files.sh

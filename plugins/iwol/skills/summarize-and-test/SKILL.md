@@ -35,15 +35,13 @@ Each mismatch is a finding (see *Recording findings*), with no test step. Keep t
 
 ## Step 3 — Give a brief summary
 
-- One line per unit: what changed, in plain terms.
-- One line on Step 2's mismatches, or a half-line saying there were none.
-- Nothing else, apart from a one-line transition into testing.
+Read `test-session.md` in this skill's folder, and give the summary its *The summary* section describes, one line per unit from Step 1.
 
 ## Step 4 — Test one step at a time
 
-Before showing anything, silently plan the manual test steps covering every unit's user-observable behaviour. Units with nothing to see on screen (docs, tests, internal changes) get no step: check them yourself where you can. Write, split and run the steps by `test-steps.md` in this skill's folder: how each step reads, groups of about 10 steps with one group per session, and one step per message. Read it before planning.
+Before showing anything, silently plan the manual test steps covering every unit's user-observable behaviour. Units with nothing to see on screen (docs, tests, internal changes) get no step: check them yourself where you can. Write, split and run the steps by `test-steps.md` in this skill's folder: how each step reads, groups of about 10 steps with one group per session (more only if the user asks, as *One group per session* in `test-session.md` says), and one step per message. Read it before planning.
 
-A plan split into groups needs a PR to be saved on, so the next session can pick it up. With no PR, don't split: run the whole plan in this session, and tell the user before step 1 how long it is.
+A plan split into groups needs a PR to be saved on, so the next session can pick it up. With no PR, don't split, whatever *Keep each session's test short* in `test-steps.md` says about long plans: run the whole plan in this session, and tell the user before step 1 how long it is.
 
 ### Recording findings
 
@@ -59,7 +57,22 @@ gh pr comment <PR> --body-file <file>
 
 Then update that same comment whenever this session's testing ends (after its group's last step, or when the user stops), and again after *Fix and re-test*. Find it, the PR's latest plan comment, with `gh api --paginate repos/{owner}/{repo}/issues/<PR>/comments --jq '.[] | select(.body | startswith("Manual test plan")) | .id' | tail -n 1` (comments come oldest first), and edit it with `gh api -X PATCH repos/{owner}/{repo}/issues/comments/<id> -F body=@<file>`.
 
-The comment starts `Manual test plan (<date>)`. Before each group's steps, a `Group <g> of <G> — <title>` line. One line per step: `Step <step> — <title>: start <URL, or device and screen or deep link>; setup <what you did first, such as the SQL you ran, or "none">; <action>; <expected> — pass | fail: <what the user saw> | fail: <what the user saw>; fix tried in <files> | fixed in <files>, re-test pass | blocked | not run`, where `<files>` lists the files the fix changed. It ends with a `Covers uncommitted: <file>@<blob>, …, or none` line and a `Head: <sha>` line, the commit the plan was made from. `Covers uncommitted:` holds what the plan covers beyond `Head:`: the uncommitted and untracked files it was made from, and the files its fixes changed. Each file's blob is what `git hash-object -w <file>` prints when the plan is saved after planning from that file or fixing it (`-w` keeps the blob, so a later session can diff against it), or `deleted` for a file that's gone, and replaces the file's earlier blob. No other save changes a blob, so a change nothing planned from or fixed stays uncovered. Never start a line of the comment with `/review`: that requests a review.
+The comment holds:
+
+```
+Manual test plan (<date>)
+Group <g> of <G> — <title>
+Step <step> — <title>: start <URL, or device and screen or deep link>; setup <what you did first, such as the SQL you ran, or "none">; <action>; <expected> — <result>
+…
+Covers uncommitted: <file>@<blob>, …
+Head: <sha>
+```
+
+- A `Group` line comes before each group's steps, and `<step>` is numbered as `test-steps.md` says.
+- `<result>` is `pass`, `fail: <what the user saw>`, `fail: <what the user saw>; fix tried in <files>`, `fixed in <files>, re-test pass`, `blocked` or `not run`, where `<files>` lists the files the fix changed.
+- `Head:` is the commit the plan was made from.
+- `Covers uncommitted:` holds what the plan covers beyond `Head:`: the uncommitted and untracked files it was made from, and the files its fixes changed; it's `none` when there are none. Each file's `<blob>` is what `git hash-object -w <file>` prints when the plan is saved after planning from that file or fixing it (`-w` keeps the blob, so a later session can diff against it), or `deleted` for a file that's gone, and replaces the file's earlier blob. No other save changes a blob, so a change nothing planned from or fixed stays uncovered.
+- Never start a line of the comment with `/review`: that requests a review.
 
 ## Step 5 — Fix and re-test
 
@@ -72,7 +85,7 @@ When this session's steps are done, or the user stops early:
 
 Don't commit or push. The fixes stay in the working tree for `/iwol:ship`, which commits them, or adds them to the PR when the user says so.
 
-Then give a short close: how many of this session's steps passed, failed or were blocked, what was fixed and re-tested, and the next step, as a lead-in line and one command in a `text` block. While groups remain, the next step is the next group (name it) in a new session started in this folder (give its path, from `git rev-parse --show-toplevel`, in the lead-in): the branch is checked out here, and any fixes are uncommitted here. The block holds the command with the real PR, or without one when this run tested the folder:
+Then close as *The close* in `test-session.md` says, adding what was fixed and re-tested. While groups remain, the next group's new session starts in this folder, since the branch is checked out here and any fixes are uncommitted here: give its path, from `git rev-parse --show-toplevel`, in the lead-in. The block holds the command with the real PR, or without one when this run tested the folder:
 
 ```text
 /iwol:summarize-and-test <PR>
@@ -84,23 +97,30 @@ Otherwise the block holds the command that commits the work and opens the PR or 
 /iwol:ship
 ```
 
-Nothing more unless the user asks for detail.
-
 ### Continuing a split test
 
-When the PR's plan still has steps `not run`, carry on with it rather than planning again:
+When the PR's plan still has steps `not run`, carry on with it as *Continuing a split test* in `test-session.md` says. Its first step, finding the changes the plan doesn't cover, is a script here:
 
-- First look for changes the plan doesn't cover: `git diff <the plan's Head: sha>` and the untracked files as Step 1 lists them: one by one, without the files to leave alone. A file the plan's `Covers uncommitted:` line lists is covered while it's unchanged, so drop it: `git hash-object <file>` still prints its blob, or it's still missing for `deleted`. If it has changed since, only the change since its blob is new: run `git hash-object -w <file>` on its own, then `git diff <its blob> <the new blob>`. A file deleted since, or back after `deleted`, is new as a whole. For a file the line gives no blob, or whose blob git no longer has (`git cat-file -e <blob>` fails: git prunes unreferenced objects after about two weeks), and for one a `fixed in` or `fix tried in` result names that the line doesn't list (as in a plan saved before blobs), compare the file's diff from `Head:` with the plan's steps, and treat what no step covers as new. Plan steps for the new changes with something to see as a new group at the end. Then set `Head:` to the current commit, give each file with new changes its current blob in `Covers uncommitted:`, and save the plan again before going on. Keep the existing steps' numbers: the plan's results refer to them.
-- Run the first group with steps `not run`, starting from the first of them. Do each step's recorded setup again, and anything the group's earlier steps set up, yourself where you can.
-- Before sending a step, check it against the current code: screens, labels and flows may have changed since the plan was saved, for example by an earlier session's fixes. The plan keeps one line per step, so write each one out in full in the format `test-steps.md` gives.
-- Open with one line: the group this session runs, and what the earlier groups found and fixed.
+```bash
+bash <this skill's folder>/scripts/changes-since-plan.sh <PR> --leave-alone <path>
+```
+
+Give one `--leave-alone` per path the config's Files to leave alone section lists. `git diff` from the plan's `Head:` alone can't tell the uncommitted work the plan was made from apart from work done since, so the script also checks each file against the blob `Covers uncommitted:` gives it. It prints one line per file, saying why where it matters, then every change that isn't covered:
+
+- `covered`: nothing in it is new.
+- `new`: its whole change, as shown, is new.
+- `changed`: only the change since the plan's blob, as shown, is new.
+- `check`: there's no blob to compare with, as in a plan saved before blobs or once git has pruned one. Compare its diff from `Head:`, as shown, with the plan's steps, and treat what no step covers as new.
+- `nothing new`, its last line when every file is covered: there are no steps to add.
+
+If it exits non-zero, tell the user the reason its last line gives, rather than guess what's new.
+
+Before saving the plan again, set `Head:` to the commit the script prints after `now`, and give each file with new changes its current blob in `Covers uncommitted:` (`git hash-object -w <file>`, or `deleted`).
+
+Then run the first group with steps `not run`, starting from the first of them. Do each step's recorded setup again, and anything the group's earlier steps set up, yourself where you can. The session's opening line, on what the earlier groups found, also says what they fixed.
 
 ## Non-goals
 
 - Don't test a Beads epic or wave: that's `/iwol:beads-summarize-and-test`.
 - Don't fix anything until this session's steps are done.
 - Don't commit or push, and don't open or merge a PR. That's `/iwol:ship`.
-- Don't dump the full test plan at once: one step, wait, next step.
-- Don't send a step or a re-test as a title alone or as a question card. Write it out in full.
-- Don't run more than one group of a split test in a session unless the user asks. The next group starts in a new session, from a small context.
-- Don't pad the summary. If a one-liner covers a unit, use one line.

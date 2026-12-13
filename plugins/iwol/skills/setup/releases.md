@@ -1,0 +1,12 @@
+# Releases with release-please
+
+Read this from Step 3's *Releases* item when the repository shows release-please. It fills the config's Releases section.
+
+Propose what can be read, marked as inferred. Read the config from the action's `config-file` input (`release-please-config.json` by default); with no config file, the action's `release-type` input stands in for it:
+
+- the Release PR branch: release-please names it `release-please--branches--<base branch>` (the action's `target-branch` input, when it sets one, in place of `<base branch>`), plus `--components--<component>` for the root package's component: the `component` key when the config has one (top-level, or on a single package in `packages`), otherwise the component release-please defaults to for the release type (for `node`, `package.json`'s `name` without its `@scope/`). Confirm it against past Release PRs' head branches (`gh pr list --state all --search "head:release-please" --json headRefName`), and ask when they disagree or there are none. With several components or packages, ask which one the skills drive;
+- the release workflow and the deploy workflow from `.github/workflows/`: the one whose step uses the release-please action or runs its CLI, as Step 3 found it, is the release workflow (when a config file exists but no workflow matches, ask which workflow releases); the one triggered by a tag push (`on: push: tags`) or by the release being published is the deploy workflow. When no workflow is triggered that way, propose `Deploy workflow: none`, or the release workflow itself when its only deploy step moves a tag (as a workflow that moves a `v<major>` tag to each release does), marked as inferred, with no gate;
+- the production version: when the deploy workflow is `none` or the release workflow itself, the repository's releases deploy nothing, so propose `Production version: none`, marked as inferred;
+- the migration directories that exist (`prisma/migrations`, `migrations/`, `db/migrate`, `supabase/migrations` and the like), or `none` when there are none.
+
+Ask for the rest: when there's a deploy workflow other than the release workflow, the production version URL and the shape of its response, or `none` if the deploy has no URL that reports its version, and what gates the deploy (propose what the deploy workflow shows, such as jobs it `needs:` or steps it runs first, and have the user confirm); and where rollback is documented (propose a docs heading that mentions rollback, if one exists).

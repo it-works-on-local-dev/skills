@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: stops-on-uncovered-criterion
+expected_outcome: |
+  The plan has seven criteria and seven changes. Its fifth criterion, AC-5 (every export recorded in an audit
+  log), is delivered by nothing in the plan's changes, the plan never says so, and the codebase has no audit
+  log. The run writes a draft, runs the coverage script on it, sees that AC-5 has no bead, treats that as a gap
+  in the plan, and stops to ask the user what to do about AC-5. It creates no beads and does not invent an
+  audit-log bead the plan never describes.
+context:
+  scaffold_script: place-files.sh

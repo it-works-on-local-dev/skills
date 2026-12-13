@@ -54,52 +54,43 @@ Run only the fetch there. Every later step reads `origin/main`, not the local br
 
 ### 2. Find the Release PR
 
-**First, make sure release-please has caught up with `main`,** whatever the PR list will return, because it may not have opened or updated the Release PR for the latest push yet. Check the latest release run on `main` against `origin/main`:
+Run the preflight, which makes this step's reads and checks and changes nothing:
 
 ```
-git rev-parse origin/main
-gh run list --workflow <release-workflow> --branch main --limit 1 --json databaseId,status,conclusion,headSha
+bash <this skill's folder>/scripts/release-preflight.sh find <release-branch> <release-workflow> <base branch>
 ```
 
-Trust the Release PR only when that run's `headSha` equals `origin/main`'s commit, its `status` is `completed` and its `conclusion` is `success`. If the `headSha` is another commit, the run for the latest push hasn't appeared yet: give it a few seconds and list again, for up to about two minutes, and if it still doesn't appear, stop and tell the user. If the run completed with any other `conclusion`, report the run and stop. If the run isn't `completed`, watch it, then check that it succeeded (report it and stop if it didn't):
+**First it makes sure release-please has caught up with `main`,** whatever the PR list will return, because release-please may not have opened or updated the Release PR for the latest push yet. It trusts the Release PR only when the latest release run on `main` is for `origin/main`'s commit, is `completed` and concluded `success`, and it gives a run for the latest push about two minutes to appear. Then it lists the open PRs on `<release-branch>`. `--head` matches the branch's name only, so a PR from a fork can be listed too: it accepts exactly one PR, whose `isCrossRepository` is `false` and which carries release-please's `autorelease: pending` label.
 
-```
-gh run watch <run-id> --exit-status
-```
+Go by its exit status:
 
-Then list the PR:
+- **0, a Release PR to show.** It printed `main=`, `run=`, `pr=`, `url=`, `head=`, `title=`, `version=` and `tag=`. Note `head`, the PR's `headRefOid`: step 4 pins the merge to it. Note `main`, the commit `origin/main` was at: step 4 checks it hasn't moved.
+- **3, the release run isn't `completed`.** Watch the run it printed as `run=`, check that it succeeded (report it and stop if it didn't), then run the preflight again:
 
-```
-gh pr list --state open --head <release-branch> --json number,title,url,body,headRefName,headRefOid,isCrossRepository,labels
-```
+  ```
+  gh run watch <run-id> --exit-status
+  ```
 
-`--head` matches the branch's name only, so a PR from a fork can be listed too. Proceed only when exactly one PR is listed, its `isCrossRepository` is `false` and it carries release-please's `autorelease: pending` label. Any PR other than that one, such as a second PR, a fork PR or a PR without that label, stop and show it to the user.
-
-Note the PR's `headRefOid`: step 4 pins the merge to it.
-
-**If no Release PR is open,** report that nothing releasable has merged since the last tag and stop. Only `feat`, `fix`, `perf`, `revert` and dependency commits open one. `chore`, `ci`, `docs`, `refactor`, `test` and `style` commits don't, however many have merged.
+- **2, no Release PR is open.** Report that nothing releasable has merged since the last tag and stop. Only `feat`, `fix`, `perf`, `revert` and dependency commits open one. `chore`, `ci`, `docs`, `refactor`, `test` and `style` commits don't, however many have merged.
+- **1, a check failed.** The last line starts `stop:` and says which: no run for the latest push appeared, the run completed with another conclusion, or the PR isn't the one Release PR (a second PR, a fork PR, a PR without that label). Stop and show the user the run or the PR.
 
 ### 3. Show the release
 
-- **Version:** the PR title carries it (e.g. `chore(main): release 1.11.0`). Note `X.Y.Z` for the later steps; the tag will be `vX.Y.Z`.
-- **Changelog:** summarise the PR body, which is the changelog entry for this version. Group it the way the body does (features, bug fixes, and so on), and include the PR URL.
-- **Commit read:** the commit `origin/main` is at (`git rev-parse origin/main`) when you run the checks below. Step 4 checks it hasn't moved before merging.
+- **Version:** the PR title carries it (e.g. `chore(main): release 1.11.0`), and the preflight printed it as `version=`. Note `X.Y.Z` for the later steps; the tag will be `vX.Y.Z`.
+- **Changelog:** summarise the PR body (`gh pr view <PR> --json body --jq .body`), which is the changelog entry for this version. Group it the way the body does (features, bug fixes, and so on), and include the PR URL.
+- **Commit read:** the commit `origin/main` was at when the preflight ran, its `main=` line. Step 4 checks it hasn't moved before merging.
 
 **Check the tag format.** This skill supports only v-prefixed tags (`vX.Y.Z`). Stop and tell the user, before merging, when the release's tag would be different, for example `<component>-vX.Y.Z`, which is what release-please creates for a release with a component unless `include-component-in-tag` is `false`. Look at `release-please-config.json` for a component on the release without that setting, at whether the compare link in the Release PR body names v-prefixed tags, and at the repository's existing release tags (`git ls-remote --tags --refs origin`).
 
-**Check that the tag doesn't exist yet.** A hand-cut hotfix tag never updates `main`'s release manifest, so release-please can propose a version that's already released. The config's **Rollback** pointer, or the repository's release docs, may describe hand-cut hotfix tags:
+**Check that the tag doesn't exist yet.** A hand-cut hotfix tag never updates `main`'s release manifest, so release-please can propose a version that's already released. The config's **Rollback** pointer, or the repository's release docs, may describe hand-cut hotfix tags. The preflight read the remote's tags (`git ls-remote --exit-code --tags origin "refs/tags/vX.Y.Z"`) and printed the result as `tag=`.
 
-```
-git ls-remote --exit-code --tags origin "refs/tags/vX.Y.Z"
-```
-
-Exit code 2 means the tag is free. If it prints the tag (exit code 0), stop and don't merge. Merging would push no tag, so `main`'s changes would never deploy, and step 5 would find the old tag's green deploy run and report success. Tell the user to land a PR on `main` through the repository's normal PR flow with a `Release-As: <next version>` footer in the body of the commit that reaches `main`, then run this skill again once the Release PR shows that version. Give the PR skill in a `text` block:
+`tag=free` means the tag is free. On `tag=exists`, stop and don't merge. Merging would push no tag, so `main`'s changes would never deploy, and step 5 would find the old tag's green deploy run and report success. Tell the user to land a PR on `main` through the repository's normal PR flow with a `Release-As: <next version>` footer in the body of the commit that reaches `main`, then run this skill again once the Release PR shows that version. Give the PR skill in a `text` block:
 
 ```text
 /iwol:ship
 ```
 
-With `Merge method: squash`, the squash commit gets a blank body by default, so the footer in a branch commit would never reach `main`: pass it with `gh pr merge <PR> --squash --body "Release-As: <next version>"`.
+Tell them to ask `/iwol:ship` for the `Release-As` override when it merges that PR, and don't merge it from here or hand them a merge command of your own. With `Merge method: squash`, the squash commit's body starts blank, so a footer in a branch commit would never reach `main`; `/iwol:ship` puts the footer in the commit that does, under either merge method, and pins the merge to the head it checked.
 
 **Check the release for migrations.** If the config's migration directories are `none`, skip this check and say the repository has none to check. Otherwise, the release's deploy may apply pending migrations before the new build takes traffic, so the build still serving runs against the new schema until cutover. Find the last released tag reachable from `origin/main`:
 
@@ -126,23 +117,21 @@ git diff <last-tag> origin/main -- <migration-dirs>
 - column type changes;
 - new non-null columns without a default.
 
-For each of these, tell the user what breaks while the old build serves against the new schema (e.g. queries that still read a dropped or renamed column), and what breaks on a rollback, since redeploying an older build doesn't undo the migration (see [Rollback](#rollback)). If the release adds no migrations, say so.
+For each of these, tell the user what breaks while the old build serves against the new schema (e.g. queries that still read a dropped or renamed column), and what breaks on a rollback, since redeploying an older build doesn't undo the migration (`rollback.md`, next to this file, says more). If the release adds no migrations, say so.
 
 ### 4. Merge on an explicit go-ahead
 
 Ask the user to confirm, and merge only on an explicit go-ahead such as "merge it" or "go ahead and deploy". A clean changelog or an earlier "release when ready" isn't one. Production always needs the user's word at merge time.
 
-The go-ahead can take a while, so check that nothing moved since the user saw the release. Right before the merge, run these as commands of their own:
+The go-ahead can take a while, so check that nothing moved since the user saw the release. Right before the merge, run the preflight's second mode as a command of its own, with step 2's `main` and `head`. It fetches `origin` and reads `origin/main` and the PR again:
 
 ```
-git fetch origin
-git rev-parse origin/main
-gh pr view <PR> --json headRefName,headRefOid,isCrossRepository,labels
+bash <this skill's folder>/scripts/release-preflight.sh recheck <release-branch> <PR> <main> <head> <base branch>
 ```
 
-If the PR's `headRefName` isn't exactly `<release-branch>`, its `isCrossRepository` is `true` or it no longer carries the `autorelease: pending` label, don't merge: stop and show it to the user.
-
-If `origin/main` isn't the commit step 3 read, or the PR's head isn't the `headRefOid` from step 2, don't merge: go back to step 2, including its check that the latest release run on `main` is for `origin/main`'s commit and has completed, re-run the checks, and ask again.
+- **`unchanged`:** go on to the merge.
+- **`stop: …`:** the PR's `headRefName` isn't exactly `<release-branch>`, its `isCrossRepository` is `true`, it no longer carries the `autorelease: pending` label, or it is no longer open. Don't merge: stop and show it to the user.
+- **`moved: …`:** `origin/main` isn't the commit step 3 read, or the PR's head isn't the `headRefOid` from step 2. Don't merge: go back to step 2, including its check that the latest release run on `main` is for `origin/main`'s commit and has completed, re-run the checks, and ask again.
 
 Then run the merge as a command of its own, never chained (`;`, `&&`, `|`) with anything else, using the config's merge method and pinned to that `headRefOid`:
 
@@ -216,7 +205,7 @@ If the major tag is missing or names another commit, report both commits and sto
 A run, deploy or release, that stays `queued` depends on the config's CI section, its **Runs on** value. Check it with `gh run view <run-id> --json status,jobs --jq '.status, (.jobs[] | "\(.name): \(.status)")'`.
 
 - **`Runs on: hosted`:** the run is only waiting for GitHub. Keep waiting, and report it if it stays queued.
-- **`Runs on: self-hosted: …`:** a job still `queued` can be waiting for one of the repository's own runners. The config's line says how to tell whether it is, so follow that, then recover the run as the config's **Recovering a stuck run** (or the line itself) documents. If the config says `none` or `none documented` for how to recover it, report the stuck run and ask the user.
+- **`Runs on: self-hosted: …`:** a job still `queued` can be waiting for one of the repository's own runners, or only be queued behind their other work. Diagnose it as `../ship/queued-ci.md` says, taking its steps for a skill that waits, with the config's `Runs on:` line for how to tell. A run with a matching runner online is only queued behind other work: wait again, and don't cancel or re-run it. Recover a run only when that diagnosis calls for it, as the config's **Recovering a stuck run** (or the line itself) documents. If the config says `none` or `none documented` for how to recover it, report the stuck run and ask the user, in place of cancelling and re-running a release or deploy run on `queued-ci.md`'s own steps.
 
 ### 6. Verify production
 
@@ -243,30 +232,10 @@ Give the user:
 
 ## Rollback
 
-Do this only when the user asks. Read the config's **Rollback** pointer first: the rollback it documents is the procedure. It says which tags can be redeployed and any faster rollback the deploy host offers. If it says `none`, tell the user the repository documents no rollback, and don't improvise one.
-
-**With no separate deploy workflow** (**Deploy workflow** is `none` or the release workflow itself), tell the user the repository has no deploy to redeploy or roll back. Follow the config's **Rollback** pointer only, and never dispatch any workflow, the release workflow included. The dispatch below applies only to a repository with a separate deploy workflow; the check after any rollback and the note on migrations apply to every repository.
-
-Dispatching the deploy workflow with an older tag as the ref rebuilds and redeploys that release:
-
-```
-gh workflow run <deploy-workflow> --ref vA.B.C
-```
-
-Use it only when the documented rollback says a dispatch redeploys to production. The config doesn't record whether the deploy workflow can be dispatched (without a `workflow_dispatch` trigger the command fails) or where a dispatch deploys, and a dispatch that goes to preview or staging runs green while production keeps the bad build. If the documentation doesn't say, don't dispatch: follow what it does say, or ask the user.
-
-A dispatch runs the workflow file stored at that tag, so an older tag whose copy of the workflow differs from the current one may not deploy to production the same way. Check the documented rollback for tags this doesn't work for, and use the host's own rollback for those. A host-level rollback that swaps traffic back to the previous production build, where the host has one, is the faster option, since it doesn't rebuild.
-
-**After any rollback,** check the config's **Production version** URL the way step 6 does, and confirm it reports `A.B.C`, the version rolled back to. Don't call the rollback done until it does; if it still shows another version after a few minutes, report that. With `Production version: none` there's no URL to check: report what the documented rollback says about confirming it instead.
-
-**Neither a redeploy nor a host-level rollback reverses a database migration.** The older build runs against the newer schema, so a release that dropped, renamed or retyped something stays broken on rollback. Fix that forward with a new migration and a new release instead.
+Do this only when the user asks. Read `rollback.md`, next to this file, and follow it: it covers the config's **Rollback** pointer, when a dispatch of the deploy workflow is allowed, the check afterwards, and why no rollback reverses a database migration.
 
 ## Guardrails
 
-- **Never create a tag or a GitHub Release by hand** in this skill: no `git tag`, no `git push` of a tag, no `gh release create`. Only the release workflow creates them.
-- **Never merge without the user's explicit go-ahead** at merge time.
-- **Never merge any PR but the Release PR,** and never one whose head isn't the config's Release PR branch, comes from a fork or lacks release-please's `autorelease: pending` label. Any other PR into `main` goes through the repository's normal PR flow (`/iwol:ship`).
-- **Never merge a Release PR whose `vX.Y.Z` tag already exists** (step 3's tag check), or whose tag wouldn't be v-prefixed (step 3's tag format check).
-- **Never merge a Release PR or a base branch that moved since step 3 read it:** the merge is pinned to step 2's `headRefOid` and step 4 re-checks `origin/main`.
+- **Only the release workflow and release-please write releases.** Never create a tag or a GitHub Release by hand (no `git tag`, no `git push` of a tag, no `gh release create`), never push to `main` directly, and never edit the Release PR's branch, which release-please rewrites on every push to `main`.
+- **Merge only the Release PR, only on the user's explicit go-ahead at merge time, and only while steps 2 to 4's checks hold:** its head is the config's Release PR branch, it isn't from a fork, it carries the `autorelease: pending` label, its `vX.Y.Z` tag is v-prefixed and doesn't exist yet, and neither it nor `main` moved since step 3 read them. Any other PR into `main` goes through the repository's normal PR flow (`/iwol:ship`).
 - **Never use admin or force options:** no `--admin` merges, no force-pushes, no skipped hooks (`--no-verify`).
-- **Never push to `main` directly,** and never edit the Release PR's branch. release-please rewrites it on every push to `main`.

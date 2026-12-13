@@ -26,17 +26,14 @@ Only once a readable plan file is in hand, continue.
 
 Read the whole plan before writing anything. Build a picture of:
 
-- The phases the plan defines, in order, and what each delivers. These inform the ordering, but they do **not** map one-to-one onto sub-epics — sub-epics are execution waves, derived in Step 3 from what can actually run at the same time.
+- The phases the plan defines, in order, and what each delivers. These inform the ordering, but they do **not** map one-to-one onto sub-epics — sub-epics are execution waves, derived in Step 2 from what can actually run at the same time.
 - Which pieces of work are genuinely independent, and which touch the same surface or depend on each other's output and therefore cannot run at once.
-- Constraints, conventions, non-goals, and decisions already settled in the plan — these have to be carried into individual beads, since the worker cannot see the plan.
+- Constraints, conventions, non-goals, and decisions already settled in the plan — these have to be carried into individual beads, since the worker cannot see the plan. The same goes for the rules in the config's *Principles* section, when it has one: a rule that bears on a bead goes into that bead as a constraint.
+- The plan's acceptance criteria, by number. `/iwol:grill-me` writes them as `AC-1`, `AC-2`, … with a check method each (`test`, `manual` or `CI`). If the plan's criteria aren't numbered, number them yourself in the order they appear, and give each the check method that fits; don't edit a plan file to do it. If the plan states no criteria at all, there is nothing to check coverage against: carry on, leave `criteria` empty in Step 4, and say so in the summary.
 
 If the plan is ambiguous on something that materially changes the decomposition, ask the user before writing beads rather than inventing an answer.
 
-## Step 2 — Leave the execution mode out of the beads
-
-Every wave runs in a worktree of its own, which `/iwol:beads-implement` creates and enters before dispatching anything (its *Branch and worktree names*). The workers start there, so a bead never needs to say where the work runs: do not mention worktrees, branches or the main checkout in the beads at all.
-
-## Step 3 — Build the structure
+## Step 2 — Build the structure
 
 - The whole plan becomes **one epic**.
 - Each **sub-epic is an execution wave**: a set of beads that all run **simultaneously**, in parallel, with no ordering between them.
@@ -58,7 +55,7 @@ Size beads so a single agent can finish one cleanly in one sitting. A bead that 
 
 Size them for review as well. A `code-change` or `test-only` bead should produce a diff a reviewer can read in one sitting: aim for **about 1,000 changed lines or fewer, tests included**. Wave-sized PRs of tens of thousands of lines have needed four to six review rounds each, because no single review covered them, and even one bead's worth of work often runs to several thousand lines. When a bead would run larger, split it along a seam where the first part stands alone. For example, a schema change with its database tests, then in the next wave the server function that uses it. Accept the extra wave; a smaller PR is worth it.
 
-## Step 4 — Label every bead
+## Step 3 — Label every bead
 
 Every bead gets exactly one label from each of the three sets below.
 
@@ -83,9 +80,39 @@ Exactly one per bead:
 
 When torn between `code-change` and anything else, apply the tiebreaker: if the bead requires writing files, it is `code-change`.
 
+### Criteria covered
+
+A bead also gets one `covers:AC-<n>` label for each plan criterion it covers: a criterion whose outcome can be observed once this bead is done. When an outcome takes beads in several waves, the bead in the last of them covers it, since its completion is what makes the outcome true. When beads in one wave each deliver part of it, each of them covers it. A bead that only prepares the ground, such as a shared capability in an earlier wave, covers nothing, and that's fine. Workers aren't shown labels, so the number never reaches them; Step 5 has the bead restate the criterion in its own words.
+
 ### A note on `bd create --parent`
 
-`bd create` **inherits labels from the parent issue by default** when `--parent` is set — it merges the parent's labels with whatever `--labels` you pass, rather than replacing them. Creating a child under an epic that already carries e.g. `agent:opus`/`effort:xhigh` while also passing `--labels agent:sonnet,effort:low` produces a bead with **both** values on **both** label sets — a conflicting bead that `/iwol:beads-implement` must stop and flag rather than guess through. Always pass `--no-inherit-labels` alongside `--labels` when creating a bead under a parent, so the child's three labels are exactly the ones stated, nothing inherited. This applies whether beads are created via a batch/graph file or one at a time ad hoc (e.g. adding a single follow-up bead mid-session) — the flag is easy to forget precisely in the ad-hoc case, since there is no decomposition checklist to catch it.
+Pass `--no-inherit-labels` alongside `--labels` whenever a bead is created under a parent, including a single follow-up bead added later. Without it, `bd create` merges the parent's labels into the child's, and a bead that ends up with two `agent:` or two `effort:` values is one `/iwol:beads-implement` has to stop on rather than guess through.
+
+## Step 4 — Check the structure before writing the beads
+
+Every later step trusts this decomposition, and nobody reviews it bead by bead, so check its structure with a script before spending effort on bead text. Write the draft as JSON to a file outside the repository, such as one `mktemp` makes:
+
+```json
+{
+  "criteria": [{"id": "AC-1", "text": "<the criterion>", "check": "test"}],
+  "generated": ["<each generated file the config lists>"],
+  "beads": [
+    {"key": "1.1", "title": "<title>", "wave": 1,
+     "labels": ["agent:sonnet", "effort:low", "code-change"],
+     "covers": ["AC-1"], "after": [], "touches": ["<file or shared surface>"]}
+  ]
+}
+```
+
+`key` is your own handle for a bead: its wave, then a number. `after` lists the keys of the beads it depends on. `touches` lists the files or shared surfaces you expect the bead to edit, taken from the plan's file-by-file changes. It exists only for this check and never goes into a bead, where Step 5's WHAT-not-HOW rule still holds.
+
+Run `python3 <this skill's folder>/scripts/coverage.py draft <file>`. It prints each criterion with the beads that cover it, then the gaps: a criterion no bead covers, a bead that depends on a sibling or on a later wave, two beads in one wave that touch the same file, a missing or doubled label, a skipped wave.
+
+- **No gaps:** carry on to Step 5 without asking anything. A clean decomposition gets no extra question.
+- **A gap in the decomposition** (labels, order, a collision): fix the draft and run the script again.
+- **A gap in the plan** (a criterion that nothing in the plan's changes would deliver, or two that can't both hold): stop and ask the user, as Step 1 says. Don't invent a bead the plan doesn't describe just to make the report pass.
+
+The report's *Check* lines aren't gaps: read them, and act on the ones that are real. If `python3` isn't installed, make the same checks by reading the draft, and say in the summary that the script didn't run.
 
 ## Step 5 — Write the beads
 
@@ -105,6 +132,10 @@ No code blocks. No dictated file names, function signatures, or directory layout
 
 Where the plan has genuinely already settled an implementation detail (a library choice, a data contract, a naming convention that must match something else), state it as a constraint in prose, not as a snippet to copy.
 
+### No execution mode
+
+Every wave runs in a worktree of its own, which `/iwol:beads-implement` creates and enters before dispatching anything (its *Branch and worktree names*). The workers start there, so a bead never needs to say where the work runs: do not mention worktrees, branches or the main checkout in the beads at all.
+
 ### Titles
 
 Short, action-oriented, specific. A reader scanning a list of titles should be able to tell the beads apart.
@@ -113,37 +144,49 @@ Short, action-oriented, specific. A reader scanning a list of titles should be a
 
 State how to tell the bead is done in observable terms — what a human or a test can actually check. "The code is correct" is not acceptance criteria. "Submitting the form with an expired token returns a 401 and the user is redirected to sign-in" is.
 
+Restate there each plan criterion the bead covers, in full and in the bead's own terms, without its number: the worker can't see the plan, so `AC-3` would mean nothing to it.
+
 ### Hard requirements and exceptions
 
 State them explicitly, in prose. Do not illustrate them with examples — the worker does not need examples, and examples tend to get implemented literally.
 
 ### Shared code
 
-A bead often has to leave shared code alone, because its siblings use it too: a UI kit, a data layer, layouts, navigation. When it must, word the rule this way: don't edit shared code; if you need something there, say so in your report and don't build a local copy. Never tell the worker to build what's missing locally. A local copy works on one screen, leaves the gap or the bug in the shared code for every other screen, and drifts from the other copies. If a bead can't meet its acceptance criteria without a change to shared code, that change is its own bead in an earlier wave (see Step 3).
+A bead often has to leave shared code alone, because its siblings use it too: a UI kit, a data layer, layouts, navigation. When it must, word the rule this way: don't edit shared code; if you need something there, say so in your report and don't build a local copy. Never tell the worker to build what's missing locally. A local copy works on one screen, leaves the gap or the bug in the shared code for every other screen, and drifts from the other copies. If a bead can't meet its acceptance criteria without a change to shared code, that change is its own bead in an earlier wave (see Step 2).
 
 ### Manual testing instructions
 
 Every bead includes manual testing instructions to be displayed to the user when the work is completed. Write them as steps the user performs themselves — where to go, what to do, what they should see. Assume the user is not the person who wrote the code.
 
-## Step 6 — Check the beads before handing them over
+## Step 6 — Check the beads, create them, and hand over
 
-Before presenting the decomposition, reread each bead cold, as if you had never seen the plan:
+Before creating anything, reread each bead cold, as if you had never seen the plan. Step 4's script has checked the labels, the order and the files you listed; this reread is for what only a reader can judge:
 
 - Could you start work on this with only this text? If not, what is missing?
 - Does it open with a problem, or with a wall of requirements?
 - Has any HOW leaked in — a filename, a snippet, a signature?
-- Are the acceptance criteria observable?
-- Does it have exactly one task-kind label, one agent label, and one effort label?
+- Are the acceptance criteria observable, and do they restate each plan criterion the bead covers?
 - Are there manual testing instructions?
-- Does it depend on a sibling in its own sub-epic? If so the structure is wrong — split the wave, do not keep the dependency.
 - Could it really run at the same instant as every sibling in its sub-epic — no shared files (docs included), no consumed outputs?
 - Does it need a shared capability that a sibling also needs? If so, that capability is its own bead in an earlier wave, in a wave of its own if need be.
 - If it must leave shared code alone, does it say to report what it needs there rather than build a local copy?
 - Would its diff stay around 1,000 changed lines or fewer, tests included? If not, split it.
 
+If the reread splits or moves a bead, update the draft and run Step 4's check again.
+
+Then create the epic, its sub-epics and the beads in `bd`, each bead with its three labels and its `covers:` labels. Create the sub-epics in wave order, each titled `Wave <n> — <what the wave delivers>`: `bd` numbers them `<epic>.1`, `<epic>.2`, … in the order they're created, and that number is the order the user runs them in and the wave the later skills take a sub-epic to be. End the epic's description with the plan's criteria, one line each in exactly this form. The script and the later skills read them from there, on any machine, long after the uncommitted plan file is gone:
+
+```
+## Acceptance criteria
+- AC-1 — <the criterion>. Check: test
+- AC-2 — <the criterion>. Check: manual
+```
+
+Run `python3 <this skill's folder>/scripts/coverage.py epic <epic id>` to confirm that what `bd` stored matches the draft. It reads the beads' real labels and dependencies, so it catches a label inherited or mistyped on creation. Fix any gap it reports in `bd` before handing over.
+
 Once the epic exists in `bd`, name the session `[<epic id>] decompose`. Rename it with the Claude desktop app's session-title tool (`set_session_title` with the session `self`; load it with ToolSearch if it's deferred). Where there's no such tool, as in the CLI, skip the rename without mentioning it. If the app asks the user to approve the new title, because they named the session themselves, leave it to them.
 
-Then summarise for the user: the epic, the sub-epics in order, and the beads under each with their labels — making clear that each sub-epic is one `/iwol:beads-implement` prompt whose beads all fan out at once, and that each bead later becomes its own PR. End with the first wave's command, to run in a new session started in the main checkout, as a lead-in line and the command in a `text` block with the real id:
+Then summarise for the user: the coverage report's first line (or that the plan had no criteria to check against), the epic, the sub-epics in order, and the beads under each with their labels and the criteria they cover — making clear that each sub-epic is one `/iwol:beads-implement` prompt whose beads all fan out at once, and that each bead later becomes its own PR. End with the first wave's command, to run in a new session started in the main checkout, as a lead-in line and the command in a `text` block with the real id:
 
 ```text
 /iwol:beads-implement <epic id>.1

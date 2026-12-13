@@ -15,6 +15,8 @@ Read `.claude/iwol-config.md` first. It holds everything specific to this reposi
 
 In these steps, `main` means the base branch the config names, and `origin/main` means that branch on `origin`.
 
+Every piece of `bd` state this skill writes or reads (comments, labels, statuses) is defined once, for all four beads skills, in `../beads-ship/state-formats.md`. The steps give inline the one-line forms a wave run writes, exactly as that file does, and name its section for anything else; read a section only when a step names it.
+
 ## Step 0 — Require the bead ID (hard stop)
 
 This skill operates on a specific bead ID.
@@ -23,7 +25,7 @@ If no bead ID is present in the conversation, **stop immediately**. Do not guess
 
 If the ID is given but does not resolve to a real bead, say so and stop. Executing the wrong branch of the graph is far more expensive to undo than asking.
 
-If the args start with `fix`, skip to **Fix mode** below.
+If the args start with `fix`, this is a fix round: read `fix-mode.md`, next to this file, and follow it instead of the steps below.
 
 ## Step 1 — Resolve and select
 
@@ -35,11 +37,11 @@ Load the bead and check what kind of node it is:
 
 Waves run strictly in order, and a wave is finished only when every bead's PR has merged and its sub-epic is closed. If an earlier sub-epic of the same epic isn't closed yet, stop and say which one: its PRs probably haven't all merged.
 
-Then name the session `[<id>] implement`, where `<id>` is the ID this run was given: the sub-epic, or a leaf bead. Rename it with the Claude desktop app's session-title tool (`set_session_title` with the session `self`; load it with ToolSearch if it's deferred). Where there's no such tool, as in the CLI, skip the rename without mentioning it. If the app asks the user to approve the new title, because they named the session themselves, leave it to them. Fix mode doesn't rename: it runs inside a `/iwol:beads-ship` session, which keeps its own name.
+Then name the session `[<id>] implement`, where `<id>` is the ID this run was given: the sub-epic, or a leaf bead. Rename it with the Claude desktop app's session-title tool (`set_session_title` with the session `self`; load it with ToolSearch if it's deferred). Where there's no such tool, as in the CLI, skip the rename without mentioning it. If the app asks the user to approve the new title, because they named the session themselves, leave it to them.
 
 Every wave runs in its own worktree, named as in *Branch and worktree names* below, wherever the session started; the main checkout's branch is never switched. Create, enter and prepare it as `../implement/worktrees.md` says (read it first), before dispatching anything. For a leaf bead, use its sub-epic's branch and worktree.
 
-- **The wave's branch already exists** (`git branch --list 'feature/<sub-epic-id>-*'`): this is a re-run (after a blocked bead, a usage limit, or in a new session). Enter the wave's worktree as *Entering one* says, which also covers a worktree left on a bead branch. If the branch isn't checked out anywhere and the wave's worktree doesn't exist, create it on the branch (*Creating one*, without `-b`) and enter that. A wave started before waves had their own worktrees may be checked out in the main checkout: then run there, and if this session isn't there, stop and tell the user to run from the main checkout, giving the command in a `text` block with the real id. Carry on with the beads that aren't closed, except those open only because of an open finding (a `Finding [` comment with no later `Resolved`, `Deferred` or `Declined` comment). Testing or review reopened those, and they're fixed through `/iwol:beads-ship`'s fix round, not implemented again. A `blocked` bead the user has since sorted out is run again here.
+- **The wave's branch already exists** (`git branch --list 'feature/<sub-epic-id>-*'`): this is a re-run (after a blocked bead, a usage limit, or in a new session). Enter the wave's worktree as *Entering one* says, which also covers a worktree left on a bead branch. If the branch isn't checked out anywhere and the wave's worktree doesn't exist, create it on the branch (*Creating one*, without `-b`) and enter that. A wave started before waves had their own worktrees may be checked out in the main checkout: then run there, and if this session isn't there, stop and tell the user to run from the main checkout, giving the command in a `text` block with the real id. Carry on with the beads that aren't closed, except those open only because of an open finding: a `Finding [` comment with no later comment starting `Resolved`, `Deferred` or `Declined` followed by that finding's id (*Open findings* in `../beads-ship/state-formats.md`). Testing or review reopened those, and they're fixed through `/iwol:beads-ship`'s fix round, not implemented again. A `blocked` bead the user has since sorted out is run again here.
 - **Otherwise,** create the wave's worktree on a new branch from `origin/main` (*Creating one*): `git worktree add "<main checkout>/.claude/worktrees/<sub-epic-id>-<title>" -b feature/<sub-epic-id>-<title> origin/main`. Enter it, and prepare it as the config's `Worktree setup:` line says (nothing when it's `none`). Uncommitted changes in the folder the session started in stay there, and aren't part of the wave.
 
 Entering the worktree is what makes the wave run there: sub-agents start in the session's folder, so once the session is in the wave's worktree, every bead's edits land there. Git lets a branch be checked out in only one worktree, so every later session for this wave (`/iwol:beads-summarize-and-test`, `/iwol:beads-ship`) enters the same worktree. The wave branch stays local. `/iwol:beads-ship` later splits it into one branch and PR per bead, using the file lists recorded in Step 4, and removes the wave's worktree once every PR has merged.
@@ -56,7 +58,7 @@ Entering the worktree is what makes the wave run there: sub-agents start in the 
 
 ## Step 2 — Build the wave
 
-A bead is runnable only when all of its dependencies are `done`. Group the currently runnable beads into a wave.
+A bead is runnable only when all of its dependencies are closed. Group the currently runnable beads into a wave.
 
 Then check the wave for collisions: **never put two beads that edit the same files into one wave.** Docs count too. The only exceptions are the generated files the config lists, which tooling rebuilds. Parallel agents writing the same surface produce work that looks fine individually and is broken together.
 
@@ -68,19 +70,18 @@ When the wave starts, set its sub-epic to `in_progress` (`bd update <sub-epic> -
 
 Before dispatching a bead, set its status to `in_progress` (e.g. `bd update <id> --status in_progress`). Do this for every bead in the wave as you pick it up, right before launching its sub-agent — it marks the bead as claimed for the duration of the run, not just planned.
 
+### How a bead is dispatched
+
 Hand each sub-agent **only its own bead's text** — its description, design, acceptance criteria, notes, and all of its comments (`bd comments <id>`). Comments carry owner decisions and findings deferred from earlier reviews, so they are part of the bead. No plan, no sibling beads, no access to this conversation. The beads were written to stand alone; treat that as a contract and do not paper over a weak bead by smuggling context in alongside it. If a bead genuinely cannot be executed on its own, that is a finding to report, not a gap to fill in silently.
 
-Pick the model from the bead's `agent:` label — `sonnet`, or `opus` — and set the effort from its `effort:` label. Do not substitute either. The labels encode a judgement made with full sight of the plan; overriding them from inside a single bead's context is guesswork.
+Every dispatch follows the bead's `agent:` and `effort:` labels exactly as written. The labels encode a judgement made with full sight of the plan, and from inside a single bead's context any change to them is guesswork. So they bind the tool call itself, and nothing you notice about the task overrides them: not a task that looks simpler or costlier than its labels imply, nor a model that doesn't nominally support the effort. An `effort:xhigh` bead runs at `xhigh`, never rounded down to `high`, and an `agent:opus` bead runs on Opus, never on Sonnet (or the reverse).
 
-This is a hard constraint on the tool call itself, not a suggestion to weigh.
-- Dispatch every bead with its own `Agent` call, the whole wave in one message so the calls run concurrently. The `Agent` tool is the only dispatch mode: there's no `Workflow` mode, and `- use a workflow` on the invocation isn't something this skill does (see *Why only the Agent tool* below).
-- Dispatch every bead to the worker definition for its two labels: `subagent_type: iwol:bead-<agent>-<effort>`, such as `iwol:bead-opus-xhigh`. The definitions come from the `iwol` plugin, not from `.claude/agents/`. Those definitions set the model and the effort. The `Agent` tool takes a `model` but has no effort parameter, so a definition is the only way to set effort.
-- On every dispatch, also pass `model` set to the bead's `agent:` label.
-- If the definition for a bead's label pair doesn't exist, first check that the pair is one the plugin ships: `opus` or `sonnet`, each at `low`, `medium`, `high` or `xhigh`. If it isn't (`effort:max`, `agent:haiku`, or a typo), that is a defect in the bead. Stop and flag it to the user, as for a missing label below. Only for a shipped pair with no definition, stop because the `iwol` plugin isn't loaded in this session. Ask the user to run `/reload-plugins` or start a new session, giving the command in a `text` block; don't create a definition file.
-- Never omit the model or the effort to let the tool auto-route or inherit a default. Never round an `effort:xhigh` bead down to `high` because a model doesn't nominally support it, and never swap `opus` for `sonnet` (or vice versa) because the task looks simpler or costlier than the label implies.
-- If a bead is missing either label, that is a defect in the bead. Stop and flag it to the user rather than guessing a model or effort to fill the gap.
+- **One `Agent` call per bead, the whole wave in one message,** so the calls run concurrently. The `Agent` tool is the only way this skill dispatches, even when the invocation asks for a workflow (`- use a workflow`): everything after dispatch (the scope check on each diff, the once-per-wave format and refresh, central verification, re-dispatch, the shared-cause reporting) is judgement work this session does as results land, not something a script could run ahead of it.
+- **Each call names the worker for both labels and passes the model:** `subagent_type: iwol:bead-<agent>-<effort>`, such as `iwol:bead-opus-xhigh`, and `model` set to the bead's `agent:` label. The worker definitions come from the `iwol` plugin, not from `.claude/agents/`, and they set the model and the effort. The `Agent` tool takes a `model` but has no effort parameter, so the definition is the only way to set effort. Every call carries both the `subagent_type` and the `model`: leaving out either, or dispatching to any other agent type, lets the tool auto-route the model or inherit a default.
+- **Labels that can't be followed as written are a defect in the bead.** Stop and flag it to the user rather than guess a model or effort to fill the gap: a bead missing its `agent:` or `effort:` label; a pair the plugin doesn't ship (it ships `opus` and `sonnet`, each at `low`, `medium`, `high` and `xhigh`, so `effort:max`, `agent:haiku` or a typo is a defect); or more than one value from the same set, such as both `agent:opus` and `agent:sonnet`, or both `effort:low` and `effort:xhigh`. That last one commonly means the bead was created with `bd create --parent <epic>` without `--no-inherit-labels`, which silently merges the parent epic's own labels with whatever `--labels` passed. Ask the user which value to use: don't pick the "obviously right" one, and don't default to the parent epic's label on the theory that it's more authoritative.
+- **A shipped pair with no definition in this session** means the `iwol` plugin isn't loaded. Stop and ask the user to run `/reload-plugins` or start a new session, giving the command in a `text` block. Don't create a definition file.
 
-The same applies in the other direction: if a bead carries **more than one** value from the same label set (e.g. both `agent:opus` and `agent:sonnet`, or both `effort:low` and `effort:xhigh`), that is a conflicting bead, not a bead you can resolve by picking the "obviously right" one. This commonly happens when a bead was created with `bd create --parent <epic>` without `--no-inherit-labels` — the parent epic's own labels silently merge with whatever `--labels` was passed. Stop and ask the user which value to use, exactly as you would for a missing label; do not guess, and do not default to the parent epic's label on the theory that it's more authoritative.
+A bead's `covers:AC-<n>` labels aren't one of these sets: they record which of the plan's criteria the bead covers, a bead may carry several, and they play no part in dispatch. *Labels* in `../beads-ship/state-formats.md` defines every label set.
 
 Honour the task-kind label:
 
@@ -98,10 +99,6 @@ Honour the task-kind label:
 - Report in observable terms: what you did, which files you created, modified, or deleted, and any manual testing instructions you propose for the orchestrator to run.
 - Leave all verification to the orchestrator.
 
-### Why only the Agent tool
-
-The skill this one came from offered a second dispatch mode, the `Workflow` tool with one `agent()` call per bead in a script, on request (`- use a workflow`). It's gone from this skill. It existed there to set each bead's effort, which the worker definitions do here, and everything after dispatch (the scope check on each diff, the once-per-wave format and refresh, central verification, re-dispatch, the shared-cause reporting) is judgement work that this session does as results land, not something a script could run ahead of it. An option nobody runs would still have to stay correct in every one of those steps. If a wave ever grows too large for its results to fit in this session's context, the thing to add back is a workflow for the dispatch step alone, returning each bead's report, with everything after it still done here.
-
 ## Step 4 — Run the wave and verify centrally
 
 Launch the whole wave concurrently. Wait for all of it to finish before judging any of it — a bead that looks green in isolation can still be broken by what its sibling landed.
@@ -110,17 +107,17 @@ Then work through the wave in two parts. The first runs once for the whole wave,
 
 **For the whole wave**, in this order:
 
-1. For each completed bead, collect its reported changes and its proposed manual testing instructions. If it said it needed something in code its bead leaves alone, record that on the bead, so later sessions can see it: `Needs outside this bead: <file:line> — <the change that code needs>`.
+1. For each completed bead, collect its reported changes and its proposed manual testing instructions. If it said it needed something in code its bead leaves alone, record that on the bead, so later sessions can see it: `Needs outside this bead: <file:line> — <the change that code needs>` (defined under *`Needs outside this bead:`* in `../beads-ship/state-formats.md`).
 2. **Rebuild generated files yourself** before verifying; sub-agents don't. For each generated file in the config whose inputs changed, run its rebuild command.
 3. **Format and refresh the wave** once, after every bead of the wave has landed and before running any check: run the config's `Format:` command, then its `Format check:` command, then its `Post-wave refresh:` command, skipping each one the config gives as `none`. Files they change are accounted for in the beads' `Files:` comments like the rest of the wave's changes: a reformatted file belongs to the bead that changed it, and refreshed output follows the config's generated-files rules.
-4. **Run all verification yourself**: the config's checks, plus anything else the repo has (tests, e2e, lint, type checks, build).
+4. **Run all verification yourself**: the config's checks, plus anything else the repo has (tests, e2e, lint, type checks, build). When the full check stops at its first failure, the config's `Finding every failure:` line says how to see them all, so one run shows every bead's failures.
 
 **Then, for each completed bead:**
 
-5. Record the bead's files in a comment: `Files: <path>, <path> (deleted), <path> (generated), …`. List every file the bead created, modified or deleted, taken from the sub-agent's report and checked against `git status` and `git diff`. Add the generated files it caused, marked `(generated)`: each one in the config whose inputs this bead changed. `/iwol:beads-ship` uses these lists to give each bead its own PR. If a non-generated file shows up in two beads' lists, say so in your report.
-6. Mark the bead `done` only when both hold: every acceptance criterion is met in observable terms, *and* every verification command you ran passes. If you accept a failure, document explicitly what failed and why you accepted it — never mark something done past a silent failure.
+5. Record the bead's files in a comment: `Files: <path>, <path> (deleted), <path> (generated), …` (defined under *`Files:`* in `../beads-ship/state-formats.md`). List every file the bead created, modified or deleted, with paths from the repository root, taken from the sub-agent's report and checked against `git status` and `git diff`. Add the generated files it caused, marked `(generated)`: each one in the config whose inputs this bead changed. `/iwol:beads-ship` uses these lists to give each bead its own PR. If a non-generated file shows up in two beads' lists, say so in your report.
+6. Close the bead only when both hold: every acceptance criterion is met in observable terms, *and* every verification command you ran passes. `bd` has no `done` status: done means closed. Close it with `bd close <id> --reason "<…>"`, the reason saying how its acceptance criteria were verified: the checks that passed, and any failure you accepted and why. `/iwol:beads-ship` copies the latest close reason into the bead's PR description (*Statuses* in `../beads-ship/state-formats.md`). Never close a bead past a silent failure.
 
-On verification failure, keep the bead `in_progress` while you deal with it. Record what failed — the commands, the output, the files involved — and either re-dispatch with that context attached or flag it for a human if it looks like the bead itself is wrong. Wait for every re-dispatched agent in flight to finish, then run the whole-wave part again (items 1–4) once, before each re-dispatched bead's part (items 5–6), so their changes are rebuilt, formatted, refreshed and verified like the rest of the wave's. When you flag it, or it still fails after re-dispatching, set it to `blocked` (`bd update <id> --status blocked`). Add a comment saying what failed and what it needs, so it doesn't look like an agent is still working on it.
+On verification failure, keep the bead `in_progress` while you deal with it. Record what failed — the commands, the output, the files involved — and either re-dispatch with that context attached or flag it for a human if it looks like the bead itself is wrong. Wait for every re-dispatched agent in flight to finish, then run the whole-wave part again (items 1–4) once, before each re-dispatched bead's part (items 5–6), so their changes are rebuilt, formatted, refreshed and verified like the rest of the wave's. When you flag it, or it still fails after re-dispatching, set it to `blocked` (`bd update <id> --status blocked`). Add a blocked note saying what failed and what it needs, so it doesn't look like an agent is still working on it. *Blocked notes* in `../beads-ship/state-formats.md` defines the note; one of more than one line goes in from a file outside the worktree, as that file's *General rules* say.
 
 ### Re-dispatching: start new agents, don't resume old ones
 
@@ -132,7 +129,7 @@ Resuming a sub-agent with `SendMessage` replays its whole transcript, and by the
 
 ## Step 5 — Report
 
-Beads in a sub-epic never depend on each other, so there's no second round inside it. Once every bead in the wave is `done` or `blocked`, the run is over.
+Beads in a sub-epic never depend on each other, so there's no second round inside it. Once every bead in the wave is closed or `blocked`, the run is over.
 
 Leave the sub-epic `in_progress`, and don't commit. `/iwol:beads-ship` commits the work, opens one PR per bead, and closes the sub-epic when they have all merged.
 
@@ -147,24 +144,6 @@ Then report:
   ```text
   /iwol:beads-summarize-and-test <sub-epic id>
   ```
-
-## Fix mode
-
-Called as `fix <bead-id> [<bead-id> …]`, normally by `/iwol:beads-ship` after a review or manual test turned up findings. Each bead is a leaf bead with at least one open finding: a comment starting `Finding [` with no later comment starting `Resolved <its id>`, `Deferred <its id>` or `Declined <its id>`. If a bead has no open findings, say so and leave it alone.
-
-1. Reopen each closed bead (`bd reopen <id> --reason "Fix round: <k> open findings"`), then set every bead `in_progress`. A repair bead that `/iwol:beads-ship` just created is already open.
-2. **Keep each fix inside its own bead's files.** A bead's fix may change only the files in its `Files:` comments, plus new files it creates, which then become its own. If a finding looks like it needs another bead's file, or two beads' fixes would touch the same file, don't dispatch those beads. Report it to the caller instead; `/iwol:beads-ship` asks the owner. Running such fixes one after the other would put one bead's change into another bead's PR, so it couldn't stand alone on `main`.
-3. Dispatch a **new** sub-agent per bead, never a resumed one, with the bead's `agent:` and `effort:` labels as in Step 3. Its brief is the bead's full text and comments, headed by a list of the open findings it must fix. Its job is to fix those findings without breaking the bead's acceptance criteria. List the files it may change (the bead's own), and tell it to report instead of editing anything else. Tell it to **change only what each finding needs**: no refactoring, renaming or tidying of other code. Every extra change is new code for the next review to find problems in, and that's how review rounds multiply. The same rules about not running verification apply.
-
-   Tell it too that **a cause outside its bead's files isn't its to fix.** When a finding's cause is in a file outside the bead's files (shared code, or another bead's file), it must not work around it in its own files: no height estimates from the window size, no timers to wait out a race, no copies of shared hooks or helpers. It reports the cause instead, with file:line evidence and the change that file needs, and leaves that finding open. A workaround hides the symptom on one screen, leaves it on every other screen that uses the shared code, and is more code to take out once the cause is fixed. In one fix round, five agents worked around two shared causes this way, with window-size height estimates, a copied hook and a settle timer, and all of it had to be removed again.
-4. Check each sub-agent's changes against its bead's files (`git status`, `git diff`). An edit to another bead's file counts as a failed verification (step 6), even if every check passes. So does a workaround or a copy of shared logic: read each diff for sizes estimated from the window or screen, timers or delays that wait out a race, holds that hide a flash, and copies of a hook, helper or constant that shared code already has. When you re-dispatch, brief the new agent to take it out and report the cause instead. Then rebuild generated files as in Step 4. After that, and before any check, run the config's `Format:` command, then its `Format check:` command, then its `Post-wave refresh:` command, skipping each one the config gives as `none`. Then verify centrally as in Step 4: the config's checks for everything the findings touch, plus each finding's own check where it has one.
-5. For each finding that is fixed and verified, add a comment `Resolved <finding id>: <what changed>. Verified with <commands>.` If the fix created, deleted or regenerated a file that isn't in the bead's `Files:` comments yet, add a new `Files:` comment listing them. Files that step 4's format and refresh changed go in by the same rules as Step 4, item 3: a reformatted file belongs to the bead that changed it, and refreshed output follows the config's generated-files rules. Then close the bead with a reason once none of its findings is open. A bead with a finding left open for a cause outside its files stays `in_progress` (step 7).
-6. If verification fails, re-dispatch once to a new agent with the failure attached. Then wait for every re-dispatched agent in flight to finish, and run step 4 once for them (the scope check, the rebuild, `Format:`, `Format check:`, `Post-wave refresh:` and verification), before judging any of them. Judging earlier lets the formatter rewrite files another agent is still editing, counts a sibling's half-finished work as this bead's second failure, or fails `Format check` on unformatted output. If it fails again, set the bead to `blocked`, add a comment saying what failed, and report it.
-7. **Report causes outside the beads' files.** Check each cause a sub-agent reported against the code before passing it on. If it's in the bead's own files after all, re-dispatch as in step 6. Otherwise record it on the bead whose finding it explains, so a later run doesn't have to work it out again: `Cause for <finding id>: <file:line> — <the change that file needs>`.
-   - **In another bead's file:** report it to the caller, as in step 2.
-   - **In shared code no bead owns** (a file in no `Files:` comment of a bead whose PR hasn't merged, usually because it's already on `main`): when findings on two or more beads share the cause, stop work on those findings. Don't re-dispatch them, and don't accept a fix for them in any bead's files. Report the cause to the caller and propose one repair bead under the wave's sub-epic that owns the shared file and fixes the cause once, with those findings deferred to it. Give the cause with file:line evidence, the change the file needs, and each finding it explains (bead and finding id). Report a shared cause behind a single bead's finding the same way. `/iwol:beads-ship` asks the owner and creates the repair bead; fix mode creates none.
-
-Don't commit, and don't touch the sub-epic's status. Report back what was fixed, what is still open (with the causes from step 7), and the files changed. The caller commits.
 
 ## Non-goals
 

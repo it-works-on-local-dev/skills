@@ -73,3 +73,9 @@ gh run view "${run%% *}" --json jobs --jq '.jobs[] | "\(.name): \(.status)"'
 - **Production version:** `none`
 - **Migrations to check before a release:** `none`
 - **Rollback:** `none`
+
+## Principles
+
+Read at plan time by `/iwol:grill-me`, `/iwol:digest-plan` and `/iwol:beads-decompose-plan`. At most 20 lines. A line earns its place only if it is expensive to rediscover from the code and no hook, linter or CI check could enforce it; when one could, add the check instead. Past 20 lines, a new line replaces an old one. `/iwol:beads-ship`'s wave retrospective proposes lines to add and to retire.
+
+- **Reader:** a front-end developer: define backend, data, infrastructure and cloud terms in one sentence on first use.
