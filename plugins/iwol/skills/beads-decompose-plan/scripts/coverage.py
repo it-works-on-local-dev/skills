@@ -102,6 +102,14 @@ def criteria_problems(criteria, gaps, notes):
     return seen
 
 
+def norm_path(path):
+    """Drop a leading "./" and nothing else, so ".github/x" keeps its dot."""
+    path = str(path)
+    while path.startswith("./"):
+        path = path[2:]
+    return path
+
+
 def bead_writes(bead):
     labels = set(str(label) for label in as_list(bead.get("labels")))
     return bool(labels & {"code-change", "docs", "test-only"})
@@ -117,7 +125,7 @@ def draft(path):
         fail("The draft must be a JSON object with criteria and beads.")
     criteria = [c for c in as_list(data.get("criteria")) if isinstance(c, dict)]
     beads = [b for b in as_list(data.get("beads")) if isinstance(b, dict)]
-    generated = {str(p).lstrip("./") for p in as_list(data.get("generated"))}
+    generated = {norm_path(p) for p in as_list(data.get("generated"))}
     gaps, notes = [], []
     ids = criteria_problems(criteria, gaps, notes)
     if not beads:
@@ -167,7 +175,7 @@ def draft(path):
                     f"{key} (wave {wave_of[key]}) comes after {other} (wave {wave_of[other]}): "
                     "a bead may only depend on beads in earlier waves"
                 )
-        paths = {str(p).lstrip("./") for p in as_list(bead.get("touches"))}
+        paths = {norm_path(p) for p in as_list(bead.get("touches"))}
         if not paths and bead_writes(bead):
             notes.append(f"{key} lists nothing it touches, so collisions with it were not checked")
         for path in paths - generated:
