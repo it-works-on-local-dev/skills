@@ -66,7 +66,11 @@ This comment is what turns unattended mode on for the wave's stages, and only fo
 
 ### Pick the stage from the wave's state
 
-Read the state fresh each time: the sub-epic and its child beads (`bd show`, `bd children`, `bd comments <id>`), and whether the wave branch exists (`git branch --list 'feature/<sub-epic-id>-*'`). Take the first row that matches. Never pick from what the session remembers of an earlier stage: its context may have been summarised since, and the state can't be.
+Read the state fresh each time: the sub-epic and its child beads (`bd show`, `bd children`, `bd comments <id>`), and whether the wave branch exists (`git branch --list 'feature/<sub-epic-id>-*'`).
+
+**First check the run is still this session's.** The sub-epic's latest `Unattended run` comment must be the `started` comment this session wrote in *Open the run*. If it's anything else, someone has closed this session's run, and perhaps opened another: run no stage, and go to *Close the run*, which says what to do then. Check it before every stage, a repeated `/iwol:beads-ship` run included, since a stage that started would work on a wave another session may now be driving.
+
+Then take the first row that matches. Never pick from what the session remembers of an earlier stage: its context may have been summarised since, and the state can't be.
 
 | The wave's state | Stage |
 | --- | --- |
@@ -80,7 +84,7 @@ A step marked `not run` is still waiting unless one of these holds:
 
 - a `Re-tested` comment on the sub-epic, added after that plan, covers it;
 - a `Finding [manual test, step <step>]` comment on one of its beads, added after that plan, names it;
-- a `Left for a person` comment on the sub-epic names it, and no `Re-test needed` comment added after that one names it. The comment counts however old it is, older than the latest plan included: the test stage saves a new plan without judging such a step again, and writes no new comment for it. This is the rule `/iwol:beads-ship`'s *Unattended mode* uses for its re-test list. The config's current `Steps nobody automated:` line doesn't change it.
+- a `Left for a person` comment on the sub-epic names it. The comment counts however old it is, older than the latest plan included, and whatever came after it: the test stage leaves such a step as it is, saves a new plan without judging it again, and writes no new comment for it, so nothing the test stage could do would change it. A `Re-test needed` comment that names the step later doesn't send it back here either: it puts the step on `/iwol:beads-ship`'s re-test list, and that skill's *Unattended mode* deals with it. The config's current `Steps nobody automated:` line doesn't change any of this.
 
 A `blocked` bead that has an open finding was blocked by a fix round, which `/iwol:beads-ship`'s first run does before it opens any PR, so whether the wave has PRs says nothing about it. It goes to Ship with the rest: `/iwol:beads-ship` reports it, carries on with the other beads' PRs, and ends with `stopped` once nothing else can move.
 
@@ -102,7 +106,9 @@ This step is the only place the word `unattended` is ever added to a skill's arg
 - **`wave closed`** — go to *Close the run*.
 - **`run again`** — from `/iwol:beads-ship` only. Run the **beads-ship** skill again with the same args, as a complete new run from its Step 0, unless a limit below says stop.
 - **`stopped`** — go to *Close the run*. Don't try another stage, and don't try to answer the question.
-- **No result line**, or a stage that ended attended because it found the mode off: stop, and say what the stage reported. A stage finds the mode off when another session has closed this session's run; *Close the run* says what to do then.
+- **No result line:** stop, and say what the stage reported.
+
+A stage this skill started never runs attended. If it finds the mode off, as when another session closed this session's run after *Pick the stage*'s check, it does no work and gives `stopped` with the condition that failed (`unattended.md`, *When it's on*).
 
 Two limits end a wave that isn't getting anywhere:
 

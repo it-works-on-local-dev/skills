@@ -14,7 +14,10 @@ Unattended mode is on for a skill's run only when all three of these hold. Check
 
 `<n>` below is that open run's number.
 
-If the args end with `unattended` and one of the three doesn't hold, the mode is off. Say so in one line, naming which one, and run the skill attended, as if the word weren't there.
+If the args end with `unattended` and one of the three doesn't hold, the mode is off. What happens next depends on who started the skill:
+
+- **`/iwol:beads-run` started it, in this session** (condition 2 holds, and the config or the run comment doesn't): do none of the skill's work. Dispatch nothing, and add no comment, commit, push, reply or request. End at once with `Unattended result: stopped — <which condition doesn't hold>`. Running attended isn't safe here: attended, these skills still dispatch workers, commit, push and open PRs without asking, and a wave whose run another session took over would then be driven by both.
+- **Anyone else did** (condition 2 doesn't hold: the word was typed or pasted): say so in one line, naming which condition, and run the skill attended, as if the word weren't there.
 
 Each condition covers a gap the others leave. The word alone turns nothing on: anyone can type it, and a pasted command or a line in a file can carry it. The config line is the repository's standing decision. The run comment is the go-ahead for this wave, given by the person who typed `/iwol:beads-run`; but a run that was cut off leaves its comment open until the next `/iwol:beads-run` closes it, so the comment alone isn't enough either, and that's what the second condition is for. A command typed or pasted with `unattended` on the end, in a session where `/iwol:beads-run` isn't running, gets an attended run.
 

@@ -139,7 +139,7 @@ When the latest plan still has steps whose current result is `not run`, carry on
 
 ## Unattended mode
 
-Only when `/iwol:beads-run` ran this skill with `unattended` as the last word of its args. Read `../beads-run/unattended.md` first: it says when the mode is on, how a question becomes a `Needs a person` comment, and what never changes. If it says the mode is off, say so in one line and run this skill attended; nothing in this section applies then.
+Only when `/iwol:beads-run` ran this skill with `unattended` as the last word of its args. Read `../beads-run/unattended.md` first: it says when the mode is on, how a question becomes a `Needs a person` comment, and what never changes. If it says the mode is off, do what it says for that case: run this skill attended, or, when `/iwol:beads-run` started it, do none of its work and end with the result line. Nothing else in this section applies then.
 
 With the mode on, nobody is there to perform a step and reply, so this session performs the steps itself. Steps 0 to 3 apply as written, apart from the session keeping the name `/iwol:beads-run` gave it. Step 4 changes as follows.
 

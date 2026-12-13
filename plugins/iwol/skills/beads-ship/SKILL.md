@@ -371,7 +371,7 @@ How to request a review, and when the reviewer reviews by itself, are the `Reque
 
 ## Unattended mode
 
-Only when `/iwol:beads-run` ran this skill with `unattended` as the last word of its args. Read `../beads-run/unattended.md` first: it says when the mode is on, how a question becomes a `Needs a person` comment, and what never changes. If it says the mode is off, say so in one line and run this skill attended; nothing in this section applies then.
+Only when `/iwol:beads-run` ran this skill with `unattended` as the last word of its args. Read `../beads-run/unattended.md` first: it says when the mode is on, how a question becomes a `Needs a person` comment, and what never changes. If it says the mode is off, do what it says for that case: run this skill attended, or, when `/iwol:beads-run` started it, do none of its work and end with the result line. Nothing else in this section applies then.
 
 With the mode on, everything above and in the files next to this one applies as written, except what this section lists. Its rule of thumb: **a run goes ahead with a fix, and stops at any other decision.** Wherever this skill or one of those files asks the user and this section doesn't name the case, record the question as `unattended.md` says, leave what it's about as it is, and carry on with the rest of the wave.
 
