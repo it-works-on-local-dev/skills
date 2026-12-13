@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.0](https://github.com/it-works-on-local-dev/skills/compare/v2.3.0...v2.4.0) (2026-12-13)
+
+
+### Features
+
+* carry acceptance criteria through the Beads skills and move skill detail into reference files and scripts ([#72](https://github.com/it-works-on-local-dev/skills/issues/72)) ([ba9f0a9](https://github.com/it-works-on-local-dev/skills/commit/ba9f0a9e5e6029494b8c2828cf99878a886d5f78))
+
 ## [2.3.0](https://github.com/it-works-on-local-dev/skills/compare/v2.2.0...v2.3.0) (2026-12-08)
 
 
