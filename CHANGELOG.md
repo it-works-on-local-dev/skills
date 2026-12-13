@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.5.0](https://github.com/it-works-on-local-dev/skills/compare/v2.4.0...v2.5.0) (2026-12-13)
+
+
+### Features
+
+* add beads-run, a driver that runs Beads waves unattended ([#75](https://github.com/it-works-on-local-dev/skills/issues/75)) ([9045eb5](https://github.com/it-works-on-local-dev/skills/commit/9045eb59bb8ab572618b7872e9d8f77a43fc64d4))
+
+
+### Bug Fixes
+
+* make the Beads scripts work on Windows ([#74](https://github.com/it-works-on-local-dev/skills/issues/74)) ([c3c5271](https://github.com/it-works-on-local-dev/skills/commit/c3c5271d3ecccdd504b863b1a5279f2a4ff4d5d1))
+* request a review in a way Git Bash on Windows can't rewrite ([#77](https://github.com/it-works-on-local-dev/skills/issues/77)) ([c67186e](https://github.com/it-works-on-local-dev/skills/commit/c67186eac3f44dcd03546e6f93af4b1f1a08cd79))
+
 ## [2.4.0](https://github.com/it-works-on-local-dev/skills/compare/v2.3.0...v2.4.0) (2026-12-13)
 
 
