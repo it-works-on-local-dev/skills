@@ -20,6 +20,7 @@ description, and a bead covers a criterion through a "covers:AC-<n>" label.
 """
 import json
 import re
+import shutil
 import subprocess
 import sys
 
@@ -197,7 +198,11 @@ def draft(path):
 
 def bd_json(*args):
     try:
-        result = subprocess.run(["bd", *args, "--json"], capture_output=True, text=True)
+        # which() finds bd where it's installed as a script, such as npm's bd.cmd on Windows, which
+        # a bare "bd" doesn't start there. bd writes UTF-8 whatever the platform's default encoding
+        # is (cp1252 on Windows).
+        result = subprocess.run([shutil.which("bd") or "bd", *args, "--json"],
+                                capture_output=True, text=True, encoding="utf-8")
     except OSError as error:
         fail(f"Could not run bd: {error}")
     if result.returncode != 0:
@@ -308,4 +313,9 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    # The report prints "→", "·" and "—", which Windows' default output encoding can't all encode.
+    # Passing errors keeps each stream's own handler: with encoding alone, reconfigure() resets it
+    # to "strict", and stderr could no longer print a path it can't encode.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors=stream.errors)
     main(sys.argv)
