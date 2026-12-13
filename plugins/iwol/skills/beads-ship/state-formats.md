@@ -15,7 +15,8 @@ The four beads skills share no conversation: each session rebuilds its picture f
 7. Comments on a bead: `Files:`, `Needs outside this bead:`, `Finding`, open findings, `Resolved`, `Deferred` and `Declined`, `Deferred from`, `Cause for`, `Waits for`, `Merged in PR`, `Review retried`, blocked notes
 8. Comments on a sub-epic: `Ship session`, `Manual test plan`, a step's current result, `Re-test needed`, `Re-tested`, the refresh comments
 9. Comments on the epic: `Retrospective`
-10. Not stored in bd
+10. Comments an unattended run adds
+11. Not stored in bd
 
 ## General rules
 
@@ -388,6 +389,27 @@ The whole form, line by line, is in `retrospective.md`, next to this file, under
 
 - **Written by** beads-ship when it closes a wave, as `retrospective.md` says: once per wave, 25 lines or fewer, from the wave's records alone. A number no record gives is `not recorded`.
 - **Read by** beads-ship: an epic comment starting `Retrospective <sub-epic-id>` means that wave has one, so no other is written. A later retrospective reads the earlier ones' proposals to say whether they landed. The close report shows the `Counts:` and `Proposed:` lines.
+
+## Comments an unattended run adds
+
+Only in a repository whose config turns unattended runs on, and only while `/iwol:beads-run` runs a wave. They're listed here so a reader can tell them from the forms above; who writes each, and what it means, is in *Records* in `../beads-run/unattended.md`:
+
+```
+Unattended run <n> started <date>
+Unattended run <n> finished: <result>
+Unattended run <n> stopped: <reason>
+Needs a person [run <n>]: <the question>
+Left for a person <date> (run <n>)        then one line per step: Step <step> — <title>
+CI re-run on PR #<k> at <head sha> (run <n>)
+CI re-run on main, run <run-id> (run <n>)
+Repair bead <bead-id> created (run <n>): <cause>
+```
+
+- **Written by** `/iwol:beads-run` (the three `Unattended run` forms, on the sub-epic) and by the three stage skills in their *Unattended mode*.
+- **Read by** the skills' *Unattended mode* sections and `/iwol:beads-run`, straight from `bd comments <id> --json`. No script reads them: `wave-state.sh` and `coverage.py` print nothing for them, so a step left for a person still shows in `wave-state.sh`'s `retest` and `group-left` lines, and beads-ship's *Unattended mode* says how to read those. A `Left for a person` line counts only for a step of the latest plan with the same number and title (*Steps left for a person* in `../beads-run/unattended.md`), since a step's number means nothing outside its plan.
+- **They change no other form.** An unattended run saves the same `Manual test plan`, with the same results, and writes the same `Finding`, `Re-tested` and `Ship session` comments as an attended one. How a step got its result goes in the plan's notes, which no skill parses.
+- **On a `blocked` bead, none of them is written.** What would go on it, a `Needs a person` question or a `CI re-run on PR` record, goes on the sub-epic instead, naming the bead: a blocked bead's latest comment with none of this file's prefixes is taken for its blocked note.
+- An attended run ignores them all: it reads the same state and asks the person the question itself.
 
 ## Not stored in bd
 

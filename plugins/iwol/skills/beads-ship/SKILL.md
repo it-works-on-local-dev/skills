@@ -11,7 +11,7 @@ Each run moves the wave's PRs forward, watches what is still pending, then offer
 
 Read `.claude/iwol-config.md` first. It holds everything specific to this repository: check commands, generated files, local services, files to leave alone, the PR reviewer and how it signals, CI, and merge rules. If it's missing, stop and ask the user to run `/iwol:setup`, which creates it, giving the command in a `text` block. Its CI section names the workflow and its gating jobs, where they run (`Runs on:`, `hosted` or `self-hosted:` with how to tell a queued job is waiting for one of the repository's own runners) and where recovering a stuck run is documented (`Recovering a stuck run:`), or says `CI: none` when no workflow runs on PRs. Under `CI: none` there's no CI to read or wait for: Step 1 reads none, *Stage — Triage* collects no failing checks, *Stage — Merge*'s CI condition doesn't apply, and closing the wave skips its CI read and says so in its report. Its Git and GitHub section says how PRs merge (`Merge method: merge` or `Merge method: squash`) and how they're titled (`PR title format: free` or `PR title format: conventional commit`). If either line is missing, as in a config written before they existed, stop and ask the user to run `/iwol:setup` to add it, giving the command in a `text` block. Don't assume a method or a format. Below, "the reviewer" means the review bot the config names. In these steps, `main` means the base branch the config names (its `Base branch:` line), and `origin/main` means that branch on `origin`; the scripts take it as `--base`.
 
-Two rules define the role. First, **you write no implementation code, and dispatch sub-agents only through beads-implement's fix mode.** Every fix is made by the new sub-agents fix mode dispatches, which this session runs (*Stage — Fix round*). Your own job is committing, splitting, pushing, triage, replies, review requests, merging and closing. Second, **nothing merges without the user's explicit yes in the current run.** A yes given in an earlier run, in this session or another, doesn't carry over, and auto-merge is never turned on, as the config's `Auto-merge: never` says too.
+Two rules define the role. First, **you write no implementation code, and dispatch sub-agents only through beads-implement's fix mode.** Every fix is made by the new sub-agents fix mode dispatches, which this session runs (*Stage — Fix round*). Your own job is committing, splitting, pushing, triage, replies, review requests, merging and closing. Second, **nothing merges without the user's explicit yes in the current run.** A yes given in an earlier run, in this session or another, doesn't carry over, and auto-merge is never turned on, as the config's `Auto-merge: never` says too. The one exception to the yes is a run `/iwol:beads-run` started in *Unattended mode* (below), in a repository whose config allows it: there the config's own conditions stand in for it.
 
 The files next to this one are read only when a step below says so. The scripts are in `scripts/` next to this file; run each as one Bash call, `bash <this skill's folder>/scripts/<name>.sh …`, and `--help` prints its usage. `<ship>` below is `../ship` from this skill's folder: its `review-loop.md`, `merge.md` and `worktree-cleanup.md`, and the scripts in `<ship>/scripts/`, serve this skill too. Where they differ between the two skills, this one is the skill that reads once. The config's Review section describes the reviewer either in a full form, whose own lines are its signals, or, for the shared review workflow, as a few facts; *Where the signals come from* in `<ship>/review-loop.md` says which applies, and "the `Clean:` signal" and the like below mean what that section says.
 
@@ -35,6 +35,7 @@ Every piece of `bd` state the beads skills share is defined once in `state-forma
 | `Re-tested <date>: steps <step>, … pass` | sub-epic | re-tested steps pass | *`Re-tested`* |
 | `Files: <path>, …` | repair bead | it's created | *`Files:`* |
 | `Refresh PR #<n>` and the other refresh comments | sub-epic | the wave's refresh PR (`generated-once-per-wave.md`) | *Refresh comments* |
+| `Needs a person [run <n>]: …` and the other unattended-run comments | bead or sub-epic | only in *Unattended mode* | *Comments an unattended run adds* |
 
 ## Branches
 
@@ -59,6 +60,8 @@ If no bead ID is in the conversation or the command args, stop and ask for it. D
 - **Epic** — stop, list its sub-epics with their status, and ask which wave.
 - **Leaf bead** — stop. Runs cover a whole wave; ask for the sub-epic ID.
 - **Doesn't resolve** — say so and stop.
+
+If the args end with `unattended`, read **Unattended mode** below before going any further: it says whether the mode is on, and what changes when it is. Leave the word out of the ID.
 
 Once it resolves to a sub-epic, name the session `[<sub-epic id>] ship-<n>`, where `<n>` numbers this run among the wave's `beads-ship` runs. Count the sub-epic's comments that start `Ship session ` (`bd comments <sub-epic-id> --json`): `<n>` is one more. Add `bd comments add <sub-epic-id> "Ship session <n>"`, so the next run counts this one, even where the session can't be renamed. Rename it with the Claude desktop app's session-title tool (`set_session_title` with the session `self`; load it with ToolSearch if it's deferred). Where there's no such tool, as in the CLI, skip the rename without mentioning it. If the app asks the user to approve the new title, because they named the session themselves, leave it to them. Every run does this, however it starts: in a new session or in one that already ran it, by the command, by a request like those in this skill's description, or by a `here` reply (see *Ending a run*). So the comments count the wave's real runs, and a session's title shows its latest run. The typed command or a `here` reply always starts a new run, stopping any watch still running from the last one. A request in words starts one only while no run is in progress. An answer to the current run's own questions, such as the go-ahead to fix findings or the yes to merge, belongs to that run, and so does reading this skill again mid-run, as after the session's context is summarised: neither adds a comment.
 
@@ -365,6 +368,88 @@ How to request a review, and when the reviewer reviews by itself, are the `Reque
 - **A request with no in-progress sign.** Under 5 minutes old (the request comment's `created_at` against now), report it as "requested, not picked up yet" and leave that PR for the next run; the watch covers it. Don't request again; the next run reads it afresh. After 5 minutes, do what `<ship>/review-loop.md` says for a skill that reads once: *When a review fails* when `review-status.sh` ended the round (`no-sign`, `request-run-failed` or `request-run-stop`), and, with no picker job, where its round stays `pending`, *Reading the review's state*: stop and tell the user, with the request comment's link, and post no further request on that PR until they say.
 - **Requested review options:** only when the user asked this run for a review engine, model, effort or credential. Every `/review` comment the run posts names them, and every PR the run opens, bead PRs and the refresh PR alike, gets a line `/review <what they asked for>` on its own just before the attribution line in its description, for the first review a reviewer starts by itself. *Review options* in `<ship>/review-loop.md` says what the `Requesting a review:` signal lets you name. Without such a request, add nothing to a request or a description.
 - **A PR that changes the review workflow:** wherever these rules request a review on it, toggle the PR to draft and back instead of posting a request comment, as *A PR that changes the review workflow* in `<ship>/review-loop.md` says; a PR that conflicts with `main` goes through **Sync with main** first. Step 1 counts the PR's latest `ready_for_review` event as its request.
+
+## Unattended mode
+
+Only when `/iwol:beads-run` ran this skill with `unattended` as the last word of its args. Read `../beads-run/unattended.md` first: it says when the mode is on, how a question becomes a `Needs a person` comment, and what never changes. If it says the mode is off, do what it says for that case: run this skill attended, or, when `/iwol:beads-run` started it, do none of its work and end with the result line. Nothing else in this section applies then.
+
+With the mode on, everything above and in the files next to this one applies as written, except what this section lists. Its rule of thumb: **a run goes ahead with a fix, and stops at any other decision.** Wherever this skill or one of those files asks the user and this section doesn't name the case, record the question as `unattended.md` says, leave what it's about as it is, and carry on with the rest of the wave.
+
+### The run
+
+- **Step 0** adds the `Ship session <n>` comment as always, since `/iwol:beads-run` counts them, but doesn't rename the session.
+- **The comments a run adds aren't in `wave-state.sh`'s output.** Read them from `bd` when a rule below needs one: `bd comments <sub-epic-id> --json` for the sub-epic's, `bd comments <bead-id> --json` for a bead's.
+- **A missing test plan** (`test-plan none`): end the stage with the question recorded. `/iwol:beads-run` runs the test stage first, so this means something went wrong there.
+- **Steps left for a person.** Under `Steps nobody automated: defer`, a step that needs a person stays `not run` in the plan and is recorded in a `Left for a person` comment on the sub-epic. *Steps left for a person* in `../beads-run/unattended.md` says when a step of the latest plan is one: by its number and title, never by its number alone. The script doesn't read those comments, so it still lists such a step in the re-test list (`retest`), and its group under `group-left` when the whole group is such steps. Read the two lists differently:
+  - **`group-left`** asks whether the test stage finished the group. Leave a group out when every step in it is left for a person, whatever came after: the test stage did judge it. A `Re-test needed` comment doesn't change that. Any other `group-left` line means the test stage didn't finish: end the stage with the question recorded.
+  - **`retest`** asks what has to run again. Leave a step out when it is left for a person, unless a `Re-test needed` comment names it and was added after the latest `Left for a person` comment that has the step's line: a fix touched it since it was deferred, so *Re-test* below takes it.
+- **A changed file no bead lists, or leftover uncommitted changes from an interrupted fix round** (Step 1 item 2, and *Stage — Open the PRs* step 3): end the stage with the question recorded. Nothing can be committed or split safely until someone says whose they are.
+- **A PR closed without merging** (`closed-unmerged`), a bead's or the refresh PR: record the question. Don't reopen it or open a replacement.
+- **A `<ci-monitor-event>`** is still only a report, and the desktop app's Auto-fix still stays off on every wave PR. Unattended mode is this skill working without questions, never a second fixer.
+
+### Triage and the fix round
+
+Sort every item as *Stage — Triage* says, then act without waiting for a go-ahead, on these only:
+
+- **Fix** items go to the fix round, which follows `../beads-implement/fix-mode.md` as written: fix mode reports to this skill and asks the user nothing. So do findings that didn't come through triage (*Stage — Fix round* step 1): a run fixes them all, and offers none for deferral.
+- **Repair** items, and a shared cause fix mode reports: create the repair bead `shared-causes.md` describes, which is the fix it recommends over workarounds, and record `Repair bead <bead-id> created (run <n>): <cause>` on the sub-epic. All four of its steps apply, the fourth included: the findings and threads the repair bead replaces are deferred to it and answered, as written. That moves a fix to the bead that owns the file, inside this wave, and is the one deferral a run makes; nothing is ever deferred to a later wave or a follow-up bead without a person.
+- **Re-run:** one re-run per PR head. Record `CI re-run on PR #<k> at <head sha> (run <n>)` on the PR's bead, or on the sub-epic for the refresh PR or for a bead that is `blocked` (`unattended.md` says why), as you start it. A head that already has that comment gets no second one: sort its failure again as a Fix or as **Broken by another PR**.
+- **Broken by another PR, already fixed on `main`:** do **Sync with main**, as written.
+
+Everything else waits for a person, each with its question recorded on the PR's bead. Leave the item's thread or comment unanswered and unresolved, which keeps the PR from merging:
+
+- an item you'd sort as **Defer** or **Decline**. Give your view and the bucket you'd recommend in the question; never post the reply yourself. The round budget's advice to defer lower-priority items from the third summary on doesn't apply here: a run keeps fixing what it can fix;
+- a **repeat** of a finding already decided on the same PR. Answering it with the earlier decision resolves the thread with nothing changed, and a reviewer that raises a point again may be saying the fix didn't work;
+- the **round limit**: from a PR's 4th reviewer summary on, none of its findings go to Fix;
+- a fix that needs another bead's file, or a finding fix mode wouldn't take for that reason (the undeclared-dependency case, and *A cause in another bead's file* in `shared-causes.md`), and a changed file that belongs to another bead (*Stage — Fix round* step 6);
+- **Broken by another PR, not fixed yet**, including the choice of which side fixes it;
+- a bead with no task-kind label to take a conventional-commit type from, and a shared file's hunk that could be either bead's.
+
+### Re-test
+
+Run the re-test list yourself, the way `/iwol:beads-summarize-and-test`'s *Unattended mode* gives a step its result: run the config's `Acceptance check:` again on the wave branch, then take each step as automated, run by this session, or needing a person. Run every group in this run. Record passes and failures as *Stage — Re-test* says, a failure's `Finding` with the step's full `Re-test:` line. Steps that need a person go by the config's `Steps nobody automated:` line: under `stop`, record the question on the sub-epic and end the stage; under `defer`, add a `Left for a person` comment on the sub-epic for them, in the form `unattended.md` gives, with each step's number and title copied from the latest plan. Being newer than the `Re-test needed` comment that brought a step back, it takes the step off the re-test list again until a later fix touches it.
+
+### Opening the PRs
+
+- **Titles under `conventional commit`:** use the title the skill would have proposed, without waiting for it to be confirmed. Take the type from the bead's task-kind label as written, and never add a `!`: a breaking change is a person's call.
+- **Review options:** none. Requests and descriptions use the reviewer's defaults.
+
+### Reviews and CI that go nowhere
+
+- **A review that didn't finish:** only the retry *When a review fails* in `<ship>/review-loop.md` lets a skill that reads once make without asking, recorded with the `Review retried` comment as it says.
+- **A queued gating job** (*A queued gating job* in `ci-failures.md`) whose diagnosis finds every matching runner offline, with every listing run: recover the run once, recording `CI re-run on PR #<k> at <head sha> (run <n>)` first, or, for the run on `main` when closing the wave, `CI re-run on main, run <run-id> (run <n>)` on the sub-epic. A head or run that already has that comment isn't recovered again.
+- **Anything else those two sections tell or ask the user** waits for a person, with the question recorded: the reviewer's usage limit or another error a retry won't fix, a withheld review, a request-failure reply, a request that went nowhere, a second failure after a retry, a partial review from the 4th summary on, and a runner listing that errors or lists no matching runner.
+
+### Merging
+
+In place of the user's yes, a PR that is ready by *Stage — Merge*'s conditions merges when all of these hold too:
+
+- the config's `Merge without a person:` line says `when clean`;
+- the config names both a reviewer and CI. Under "Reviewer: none" or `CI: none`, nothing but this session has checked the PR, so it waits for a person whatever that line says;
+- none of the files it changes (`gh pr diff <k> --name-only`) matches the config's `Always needs a person:` line. Where that line describes a kind of change in words and you can't tell whether a file is one, it is;
+- no question recorded in the open run still stands for its bead, or, for the refresh PR, for the sub-epic.
+
+Merge those as the stage says, one at a time: its order rules, `merge-pr.sh`'s check and pin to the head you checked, and the separate merge call all apply. A ready PR that misses one of these conditions is **held**: record `Needs a person [run <n>]: PR #<k> is ready to merge; held because <which condition>` on its bead, and report it as "ready to merge, needs a person". If the reviewer leaves no formal GitHub approval, the record says so too. Never enable GitHub's auto-merge, here or anywhere.
+
+### The refresh PR, closing and clean-up
+
+- **The refresh PR** (`generated-once-per-wave.md`) follows the same rules as a bead PR, with its questions recorded on the sub-epic.
+- **A conflict `wave-branch-conflicts.md` stops at** (the wave branch and one of its merged PRs differ): abort the merge as written, record the question on the sub-epic, and end the stage.
+- **Close the wave, no run on `main` covers any of the wave's merges:** record the question, and leave the sub-epic open. Skipping the CI read is the user's OK to give.
+- **Close the wave, the run that tells failed** (*A red run on `main`* in `ci-failures.md`): a flaky failure gets one re-run of that run, recorded as `CI re-run on main, run <run-id> (run <n>)` on the sub-epic; if the re-run fails too, it wasn't flaky. A failure the wave caused gets its repair bead as written, recorded like any other. One broken by another PR waits for a person.
+- **The retrospective** is written as `retrospective.md` says. It asks nothing, so nothing changes.
+- **Clean up** (`close-and-cleanup.md`) stops as written at the first thing that doesn't check out, with the question recorded. Its step 7 lists leftover worktrees in the report and removes none of them. This session's own wave worktree is removed only when `ExitWorktree` moved the session out of it first. When it reports that no worktree session is active, removing the worktree would delete the session's working directory with the run still to be closed and reported: leave it, detached at `origin/main` as step 3 left it, and list it in the report with the command that removes it once the session has ended.
+- **The epic's last wave:** say the epic is complete, and leave it open.
+
+### Ending a run
+
+Watch as *Ending a run* says, in the background, for up to 30 minutes. Then, in place of *The offer*, give the one line per PR and end with the result line `unattended.md` gives:
+
+- `Unattended result: wave closed`, once the sub-epic is closed, in place of the next wave's command;
+- `Unattended result: run again — <what is pending, or what the next run does>; this run changed <what it pushed, merged, replied to, requested or recorded, or "nothing">`, when something outside is still pending, the watch saw something settle, or this run left work a new run would do: a fix round after a failed re-test, PRs to open, a sync, a merge, the refresh PR, the close;
+- `Unattended result: stopped — <the open questions, one per line>`, when every bead and PR the wave still needs either waits for a person or is held, so another run would change nothing.
+
+`/iwol:beads-run` starts the next run, which begins at Step 0 like any other and takes nothing from this one.
 
 ## Running commands
 

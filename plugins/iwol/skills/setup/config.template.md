@@ -3,8 +3,8 @@
 <!--
 Template for .claude/iwol-config.md. Every skill in the iwol plugin reads that file for everything
 specific to a repository: the bead skills (beads-decompose-plan, beads-implement,
-beads-summarize-and-test, beads-ship), the PR and release skills, and, for its Principles
-section, the planning skills (grill-me, digest-plan).
+beads-summarize-and-test, beads-ship, beads-run), the PR and release skills, and, for its
+Principles section, the planning skills (grill-me, digest-plan).
 
 To adopt the plugin in a repository:
 1. Enable it. The machine needs the iwol marketplace registered (see the README of
@@ -28,6 +28,7 @@ The orchestrator runs these itself; sub-agents never do.
 - **Format:** `<command that rewrites files into the repository's format, or "none">`
 - **Format check:** `<command that only checks the format and changes nothing, or "none">`
 - **Post-wave refresh:** `<command to run once after a wave's changes are in and formatted, such as a knowledge-graph refresh, or "none">`
+- **Acceptance check:** `<command that runs the automated acceptance tests, or "none">`, written as `<where the repository documents how to write one, e.g. AGENTS.md § Acceptance tests, or "not documented">`. Acceptance tests exercise behaviour from outside the code, the way a person testing by hand would: end-to-end, API or integration tests. With a command here, `/iwol:beads-decompose-plan` asks each bead for tests of its acceptance criteria, `/iwol:beads-implement` runs the command when it verifies a wave, and an unattended run uses the results in place of a person's test steps. A config without this line means `none`.
 
 The format and refresh lines run once after changes land, in the order listed, before the checks.
 
@@ -105,6 +106,18 @@ Write "CI: none" if no workflow runs on PRs.
 - **PR title format:** `<free | conventional commit>`. With `conventional commit`, keep `@word` out of PR titles: release-please links every `@word` in a title to that GitHub user's profile, which leaves a bogus link in the changelog.
 - **Merge order:** `<any rule, e.g. database migrations in timestamp order, or "none">`
 - **Auto-merge:** never. The skills merge PRs themselves and never enable GitHub's auto-merge.
+
+## Unattended runs
+
+Write "Unattended runs: off", or leave this section out, unless `/iwol:beads-run` should take waves from implementation to merged PRs with nobody answering. With it off, every skill works exactly as it does without this section, and `/iwol:beads-run` refuses to start.
+
+- **Unattended runs:** `<on | off>`
+- **Steps nobody automated:** `<stop | defer>`. What a run does with a test step that no automated test covers and the session can't carry out itself, such as one that needs a person's eyes or a real device. `stop`: the wave waits for a person to run those steps, before its PRs open or, for a step a fix brought back, before they merge. `defer`: the wave goes on, and the steps are listed on the sub-epic and in the run's report for a person to run later, such as at a demo.
+- **Merge without a person:** `<when clean | never>`. `when clean`: a run merges a PR itself once the reviewer is clean on its head, its CI passed, every thread is answered and resolved, and no test step is failing or waiting for a re-test. Steps left for a person under `defer` don't hold a merge back, so with `defer` and `when clean` together, a PR can merge with steps nobody has run. `never`: a run takes each PR to that point and stops, and merging keeps needing a person's yes. `when clean` needs both a reviewer and CI: under "Reviewer: none" or "CI: none" a run never merges, whatever this line says.
+- **Always needs a person:** `<paths or globs a run never merges by itself, e.g. infra/**, **/migrations/**, .github/workflows/**, or "none">`. A PR that changes a matching file is taken to ready and then waits for a person's yes.
+- **Ship runs per wave:** `<a number, e.g. 8>`. How many `/iwol:beads-ship` runs one unattended run spends on a wave before it stops and reports. Each run watches CI and reviews for up to 30 minutes, so 8 is about four hours of waiting at most.
+
+An unattended run only ever fixes. It never defers a finding to later work or declines one, never picks between two beads' files, and never goes past the fourth review round on a PR: each of those is recorded on the bead as `Needs a person` and waits. `/iwol:beads-run`'s `unattended.md` has the full rules.
 
 ## Releases
 

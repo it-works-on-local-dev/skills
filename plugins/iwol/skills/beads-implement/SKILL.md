@@ -25,6 +25,8 @@ If no bead ID is present in the conversation, **stop immediately**. Do not guess
 
 If the ID is given but does not resolve to a real bead, say so and stop. Executing the wrong branch of the graph is far more expensive to undo than asking.
 
+If the args end with `unattended`, read **Unattended mode** below before going any further: it says whether the mode is on, and what changes when it is. Leave the word out of the ID and the bead list.
+
 If the args start with `fix`, this is a fix round: read `fix-mode.md`, next to this file, and follow it instead of the steps below.
 
 ## Step 1 — Resolve and select
@@ -110,7 +112,7 @@ Then work through the wave in two parts. The first runs once for the whole wave,
 1. For each completed bead, collect its reported changes and its proposed manual testing instructions. If it said it needed something in code its bead leaves alone, record that on the bead, so later sessions can see it: `Needs outside this bead: <file:line> — <the change that code needs>` (defined under *`Needs outside this bead:`* in `../beads-ship/state-formats.md`).
 2. **Rebuild generated files yourself** before verifying; sub-agents don't. For each generated file in the config whose inputs changed, run its rebuild command.
 3. **Format and refresh the wave** once, after every bead of the wave has landed and before running any check: run the config's `Format:` command, then its `Format check:` command, then its `Post-wave refresh:` command, skipping each one the config gives as `none`. Files they change are accounted for in the beads' `Files:` comments like the rest of the wave's changes: a reformatted file belongs to the bead that changed it, and refreshed output follows the config's generated-files rules.
-4. **Run all verification yourself**: the config's checks, plus anything else the repo has (tests, e2e, lint, type checks, build). When the full check stops at its first failure, the config's `Finding every failure:` line says how to see them all, so one run shows every bead's failures.
+4. **Run all verification yourself**: the config's checks, plus anything else the repo has (tests, e2e, lint, type checks, build). When the full check stops at its first failure, the config's `Finding every failure:` line says how to see them all, so one run shows every bead's failures. That includes the config's `Acceptance check:` when it names a command, with the local services it needs started as the config says; a config with no such line, or with `none`, has no acceptance check to run.
 
 **Then, for each completed bead:**
 
@@ -144,6 +146,18 @@ Then report:
   ```text
   /iwol:beads-summarize-and-test <sub-epic id>
   ```
+
+## Unattended mode
+
+Only when `/iwol:beads-run` ran this skill with `unattended` as the last word of its args. Read `../beads-run/unattended.md` first: it says when the mode is on, how a question becomes a `Needs a person` comment, and what never changes. If it says the mode is off, do what it says for that case: run this skill attended, or, when `/iwol:beads-run` started it, do none of its work and end with the result line. Nothing else in this section applies then.
+
+With the mode on, everything above applies as written, except:
+
+- **The session keeps its name.** Step 1 doesn't rename it; `/iwol:beads-run` named it.
+- **Every stop before dispatch still stops, with its question recorded.** A likely collision (Step 2), a bead with a missing, conflicting or unshipped label, an earlier sub-epic that isn't closed, or an epic: record it as `unattended.md` says, on the bead it's about or on the sub-epic, dispatch nothing, and end the stage. An ID that doesn't resolve has no bead to record it on: give it in the result line. Don't move a bead to another wave, pick a label, or run a colliding pair in turn to keep the wave going: each of those is the decision the stop exists to ask for.
+- **A bead that fails verification** is handled as Step 4 says: re-dispatch, then `blocked` with its comment. That already needs nobody's answer. A blocked bead ends the wave's unattended run, since it waits for a person.
+- **The report (Step 5)** leaves out the next command for a new session. End it with the result line `unattended.md` gives: `Unattended result: done` when every bead of the wave is closed or open only for an open finding, which Step 1 leaves to `/iwol:beads-ship`'s fix round, otherwise `Unattended result: stopped — <each blocked bead and why, or the question recorded>`.
+- **Fix mode** (`fix-mode.md`) changes nothing: it already reports to its caller instead of asking, and takes no `unattended` word. `/iwol:beads-ship`'s own *Unattended mode* says what a run does with what fix mode reports.
 
 ## Non-goals
 
