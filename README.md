@@ -6,6 +6,7 @@ The `iwol` plugin for [Claude Code](https://claude.com/claude-code), and the mar
 
 - **The `iwol` plugin** (`plugins/iwol/`) gives Claude Code a way of working from plan to release:
   - the beads workflow, which turns a plan into work items and runs them through parallel sub-agents, manual testing and one pull request per item: `/iwol:beads-decompose-plan`, `/iwol:beads-implement`, `/iwol:beads-summarize-and-test` and `/iwol:beads-ship`;
+  - `/iwol:beads-run`, which runs those three stages for a wave, or for every remaining wave of an epic, with nobody answering, in a repository whose config allows it (see [Unattended runs](#unattended-runs));
   - `/iwol:grill-me`, which stress-tests a plan or design before you build it, and `/iwol:digest-plan`, which boils the plan down to a one-minute go/no-go before you build it, as beads or as one PR;
   - the PR and release flows for everything else: `/iwol:implement`, `/iwol:ship`, `/iwol:summarize-and-test` and `/iwol:create-release`;
   - `/iwol:run-side-quest`, which does one task, a bead or a prompt, in a worktree of its own and leaves it committed on a local branch;
@@ -54,6 +55,7 @@ The plugin then loads in place: an edit to a skill or agent in the clone is live
    - asks which reviewer the repository's pull requests use: the public review workflow, which reviews with Claude, Codex, Antigravity (experimental) or a mix (see [The review workflow](#the-review-workflow)), another review bot, or none;
    - writes `.claude/iwol-config.md`, the file every iwol skill reads for the repository's checks, reviewer, CI, merge method, releases and planning principles;
    - writes the review workflow stub, when you chose the public review workflow;
+   - asks whether `/iwol:beads-run` may run waves unattended here, which is off unless you say yes (see [Unattended runs](#unattended-runs));
    - offers to clean up what `bd init` writes besides the database: its agent instructions in `AGENTS.md`, `CLAUDE.md` and `.claude/settings.json`, which clash with the iwol skills, become one short Beads section in `AGENTS.md`, and its Codex and Cursor files are removed;
    - reports what's still missing, such as `bd`, `gh`, `python3`, the ignore rule for `.claude/worktrees/`, and the review workflow's secrets;
    - lists local copies of the plugin's skills and agents that the repository should delete, since the plugin now provides them.
@@ -81,6 +83,7 @@ Model and Effort are the settings recommended for the session that runs the skil
 | `/iwol:beads-implement` | Runs a wave: fans its beads out to parallel worker agents, then verifies all the results centrally. Also runs fix rounds on beads with open findings, usually for `/iwol:beads-ship`. | `opus` | `high` |
 | `/iwol:beads-summarize-and-test` | Summarises a wave, checks it against the code and against the plan's acceptance criteria, and walks you through manual testing one step at a time, splitting a long test into groups run one per session. Failures are recorded on the beads for `/iwol:beads-ship`. | `opus` | `high` |
 | `/iwol:beads-ship` | Takes a tested wave to merged pull requests, one per bead: splits the wave branch into bead branches, opens the PRs, triages review comments and CI failures, sends fixes through `/iwol:beads-implement`, resolves every thread, merges, and closes the wave with a short retrospective, written on the epic, of what the wave cost and what would have stopped its findings earlier. It watches the wave's CI and reviews for up to 30 minutes, then offers the next run in the same session or a new one. | `fable`, else `opus` | `xhigh` |
+| `/iwol:beads-run` | Runs `/iwol:beads-implement`, `/iwol:beads-summarize-and-test` and `/iwol:beads-ship` in turn for a wave, or for every remaining wave of an epic, in unattended mode: the session runs the test steps itself, a PR that meets the config's conditions merges without a yes, and anything only a person can decide is recorded on the bead and stops the wave. Only where the config turns unattended runs on. You run it yourself; Claude doesn't start it on its own. Its row is for the session that runs every stage. | `fable`, else `opus` | `xhigh` |
 | `/iwol:grill-me` | Interviews you relentlessly about a plan or design until every branch of the decision tree is resolved, then writes the plan to `plans/<slug>.md`, uncommitted, with numbered acceptance criteria, for `/iwol:digest-plan` to read. | `fable`, else `opus` | `xhigh` |
 | `/iwol:digest-plan` | Compresses a plan, usually the one `/iwol:grill-me` just produced, into a digest you can read in under a minute: outcome, blast radius, decisions locked in, risks, proof it works, and a one-line verdict. The go/no-go before building: an approved digest ends with the next command, `/iwol:beads-decompose-plan` or `/iwol:implement` with the plan file's path, as the plan's route says. | `opus` | `high` |
 | `/iwol:implement` | Starts work that isn't a wave in its own named worktree, `.claude/worktrees/<prefix>-<description>` on the branch `<prefix>/<description>`, moves the session into it, then does the work there and stops at checked, uncommitted changes. Given a plan file, such as the one `/iwol:grill-me` writes, it names the branch from the plan's title and builds what the file says. Given the name of a worktree that exists, it moves the session back in and waits. Its row covers the work too, since the session does it inside the skill, so set what the work needs. | `opus` | `high` |
@@ -100,6 +103,7 @@ In the Claude desktop app, the bead skills name their session after the bead the
 | `/iwol:beads-implement` | `[<id>] implement`, for the sub-epic or leaf bead it was given; a fix round runs inside a `/iwol:beads-ship` session and keeps that session's name |
 | `/iwol:beads-summarize-and-test` | `[<id>] summarize and test`, or `[<id>] summarize and test-<group>` for one group of a split test |
 | `/iwol:beads-ship` | `[<sub-epic id>] ship-<n>` for the wave's nth run, counted by the `Ship session <n>` comments each run adds to the sub-epic; a session that runs it again, by the command, by asking for it in words or by `here`, takes the new run's number |
+| `/iwol:beads-run` | `[<id>] run`, for the epic or sub-epic it was given; the stages it runs keep that name |
 
 ### Worktrees
 
@@ -111,7 +115,7 @@ The Claude desktop app gives each session a worktree with a random name before t
 | Anything else | `<prefix>/<description>`, with one of `/iwol:ship`'s branch prefixes (`feat`, `fix`, `hotfix`, `docs`, `refactor`, `test` or `chore`) | `<prefix>-<description>` | `/iwol:implement` |
 | A side quest | `<prefix>/<description>` as above, where a bead's `<description>` is `<bead id> <title>` put through the description rule as one string | `<prefix>-<description>` | `/iwol:run-side-quest` |
 
-Start the session for new work in the main checkout (in the desktop app, with the session's worktree option off), then run `/iwol:implement <description>` or `/iwol:beads-implement <sub-epic id>`. The skill creates the worktree from the base branch and moves the session into it, so its commands, edits and sub-agents all run there, and the desktop app's diff and file panes follow. The main checkout's branch and files are never touched.
+Start the session for new work in the main checkout (in the desktop app, with the session's worktree option off), then run `/iwol:implement <description>` or `/iwol:beads-implement <sub-epic id>` (or `/iwol:beads-run <id>`, which runs the latter). The skill creates the worktree from the base branch and moves the session into it, so its commands, edits and sub-agents all run there, and the desktop app's diff and file panes follow. The main checkout's branch and files are never touched.
 
 A later session gets back in with `/iwol:implement <prefix>/<description>`. `/iwol:beads-implement`, `/iwol:beads-summarize-and-test`, `/iwol:beads-ship`, and `/iwol:summarize-and-test` given a PR, move into the worktree that holds their branch by themselves; `/iwol:summarize-and-test` with no PR tests the folder the session is in. Once the work has merged, `/iwol:ship` or `/iwol:beads-ship` checks that nothing would be lost, brings the session back to where it started, and removes the worktree. `/iwol:run-side-quest` removes its worktree as soon as the work is committed, and keeps the branch. No skill renames or moves the desktop app's own worktrees, and none removes one mid-session.
 
@@ -128,6 +132,33 @@ An output style file `plugins/iwol/output-styles/<file>.md` is the style `iwol:<
 - **`iwol:adhd`** shapes replies for a reader with ADHD: it leads with the next action, numbers multi-step work, restates where things stand every turn, holds tangents back, gives concrete time estimates, and makes finished work visible. It keeps Claude Code's coding instructions. Saying "stop adhd mode" or "normal mode" in the conversation pauses it, and "adhd mode" resumes it.
 
 To select it, run `/output-style iwol:adhd`, or pick it under **Output style** in `/config`. Both save it to `.claude/settings.local.json`. To set it without the menu, for example in the desktop app, or for every project in `~/.claude/settings.json`, add `"outputStyle": "iwol:adhd"` to a settings file; that value is case-sensitive. The new style applies from your next message. `/output-style default` switches back.
+
+## Unattended runs
+
+By default every wave is attended: `/iwol:beads-summarize-and-test` walks you through the test steps, and `/iwol:beads-ship` asks before it acts on a triage and before it merges. `/iwol:beads-run <epic id or sub-epic id>` runs the same three skills with nobody answering. It's off until a repository's config turns it on, and without it nothing about the other skills changes.
+
+**Turning it on.** Run `/iwol:setup` and say yes when it asks about unattended runs. It writes an `## Unattended runs` section to `.claude/iwol-config.md`:
+
+| Line | What it decides |
+| --- | --- |
+| `Unattended runs:` | `on` or `off`. A config without the section means off. |
+| `Steps nobody automated:` | `stop` or `defer`: whether a wave waits for a person to run the test steps the session can't run itself, or goes on and lists them. |
+| `Merge without a person:` | `when clean` or `never`: whether a run merges a clean PR itself, or takes each PR to ready and stops. |
+| `Always needs a person:` | Paths a run never merges by itself, such as migrations or infrastructure. |
+| `Ship runs per wave:` | How many `/iwol:beads-ship` runs a wave gets before the run stops and reports. |
+
+The Checks section's `Acceptance check:` line names the command that runs the repository's automated acceptance tests. With one set, `/iwol:beads-decompose-plan` asks each bead for tests of its acceptance criteria, and `/iwol:beads-implement` runs them with the other checks, in attended waves too.
+
+**What a run does differently.** Unattended mode is on for a stage only when the config says `on`, `/iwol:beads-run` ran the stage with `unattended` in its args, and the wave's sub-epic has an open `Unattended run <n> started` comment, which only `/iwol:beads-run` writes. Typing `unattended` after a command by hand, in a session where `/iwol:beads-run` isn't running, gets an attended run.
+
+- **Testing.** The session builds the same test plan, then gives each step a result itself: from an automated test that asserts what the step expects, or by performing the step and observing the result. A step that needs a person's eyes is never marked passed: the wave stops for it, or lists it, as the config says.
+- **Triage.** A run goes ahead with fixes, repair beads for shared causes, and one re-run of a flaky check. It never defers a finding to later work or declines one, never answers a repeated one by itself, and stops a PR's loop at the fourth review round.
+- **Merging.** A PR merges without a yes only when it's ready by `/iwol:beads-ship`'s usual conditions, the config says `when clean`, the repository has both a reviewer and CI, and the PR touches none of the paths that always need a person. GitHub's auto-merge stays off.
+- **Questions.** Everything else the skills would ask is recorded on the bead as `Needs a person [run <n>]: …` and left exactly as it is. The run carries on with the rest of the wave, and stops once nothing more can move.
+
+**When it stops.** The report lists what merged, what is ready and waiting, and each open question. Answer them by running the stage attended, with its usual command, then run `/iwol:beads-run` again: it picks the wave up from its state in git, GitHub and `bd`.
+
+A run needs a session that can work without permission prompts, and a machine or environment that stays up for it; setting those up is outside the plugin. The shared rules are in [`plugins/iwol/skills/beads-run/unattended.md`](plugins/iwol/skills/beads-run/unattended.md).
 
 ## Releases and versions
 
