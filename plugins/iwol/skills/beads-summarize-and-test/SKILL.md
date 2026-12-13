@@ -40,6 +40,8 @@ If no epic ID is present in the conversation or command args, **stop immediately
 
 If the ID doesn't resolve to a real bead, say so and stop.
 
+If the args end with `unattended`, read **Unattended mode** below before going any further: it says whether the mode is on, and what changes when it is. Leave the word out of the ID.
+
 The test runs the code in this session's folder, so for a wave's sub-epic whose branch still exists (`git branch --list 'feature/<sub-epic-id>-*'`), move into the worktree that holds it, where `/iwol:beads-implement` checked it out, as *Entering one* in `../implement/worktrees.md` says. Do it before reading any git state, unless this session is already there. A wave started before waves had their own worktrees may be in the main checkout; *Entering one* then stops and tells the user to run from there.
 
 ## Step 1 — Gather the epic's actual scope
@@ -134,6 +136,37 @@ When the latest plan still has steps whose current result is `not run`, carry on
 - **Setup.** Do each step's recorded setup again before sending it. If the step relies on something the group's earlier steps set up, set that up again too, yourself where you can.
 - **The opening line** says what the earlier groups found: passes, failures, and the beads the findings went on.
 - If the user wants a new plan instead, start again from Step 2.
+
+## Unattended mode
+
+Only when `/iwol:beads-run` ran this skill with `unattended` as the last word of its args. Read `../beads-run/unattended.md` first: it says when the mode is on, how a question becomes a `Needs a person` comment, and what never changes. If it says the mode is off, say so in one line and run this skill attended; nothing in this section applies then.
+
+With the mode on, nobody is there to perform a step and reply, so this session performs the steps itself. Steps 0 to 3 apply as written, apart from the session keeping the name `/iwol:beads-run` gave it. Step 4 changes as follows.
+
+**Build and save the plan exactly as Step 4 says**, in the same format and under the same `Manual test plan (<date>)` heading. `/iwol:beads-ship` reads it for the re-test list and for each PR's description, and a person may still walk through it later, so plan each step for a person, as `test-steps.md` says. Groups stay, with their numbering, but run every group in this one run: the one-group-per-session rule protects a person from a long sitting, and there's no person here.
+
+**Then give every step a result from what this run observes.** Start the local services the steps need, as the config's Local services section says. Run the config's `Acceptance check:` once on the wave's code, when it names a command, and keep its per-test results. For each step, take the first of these that applies:
+
+1. **Automated.** A test this run ran, in the acceptance check, performs the step's actions and asserts its expected result. Read the test to confirm that: one that only shares the feature's name, or asserts less than the step expects, doesn't count. Workers write the tests for their own beads, so a test is evidence only for what it demonstrably checks. The step's result is the test's. A test Step 2 read as the evidence for a criterion whose check is `test` counts only once this run has run it, and only for a step it covers this way.
+2. **Run by this session.** No test covers it, but the session can perform the step's actions and observe its expected result first-hand, with an HTTP request, a command or a browser tool the session has. Do it, and record what you observed. A result inferred from reading the code isn't one.
+3. **Needs a person.** The step needs a person's eyes or judgement, a real device, an account or a sign-in only they have, or anything else this session can't do or observe. Don't guess it, and never mark it passed.
+
+A step that fails is a failure whichever way it ran: record it as *Recording a failure* says, with what the test or the session observed as `Actual:`, and reopen the bead. When a step covers several beads, pick the one whose files are most likely at fault; there's nobody to ask. A step a failure blocks is `blocked`.
+
+**Save the plan again with the results**, each exactly one of the marks *Saving the plan* lists: `pass`, `fail (finding <finding id>)` or `blocked` for a step this run gave a result, and `not run` for one that needs a person. Add nothing to a mark: `/iwol:beads-ship`'s scripts read the step lines, and a line whose result isn't one of those marks is one they don't see. How each step got its result goes in the plan's notes instead, which no skill parses, one line per step after the heading:
+
+```
+Result of step <step> (unattended run <n>): <automated by <test name> | run by the session: <what was observed> | needs a person: <why>>
+```
+
+**Steps that need a person** go by the config's `Steps nobody automated:` line:
+
+- `stop`: record one `Needs a person [run <n>]` comment on the sub-epic naming those steps and why each needs a person. The wave waits there: someone runs them with `/iwol:beads-summarize-and-test <sub-epic id>`, which carries on with the steps still `not run`.
+- `defer`: add `Left for a person <date>: steps <list> (run <n>)` on the sub-epic, and carry on. The steps stay `not run` in the plan, so a person can still pick them up, and each PR's description shows them as not run.
+
+**Close** with the counts (passed by test, passed by the session, failed, blocked, needing a person) and no next command, then the result line `unattended.md` gives: `Unattended result: done`, or, under `stop` with steps that need a person, `Unattended result: stopped — <those steps>`. Failures don't stop the stage: `/iwol:beads-ship`'s fix round takes them next.
+
+When an earlier run or a person left a plan with steps still `not run` (*Continuing a split test*), carry on with it as written, giving each remaining step a result the same way, apart from a step a `Left for a person` comment names, which stays as it is. Do the same when every step has a result but the plan's `Beads covered` line leaves out a completed bead, such as one that was `blocked` when the plan was made or a repair bead created since: add it as that section's first bullet says, keeping the existing steps and their numbers, and give only the new steps a result. Don't plan the wave afresh for it.
 
 ## Non-goals
 
