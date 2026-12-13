@@ -90,6 +90,8 @@ Follow the sections of `config.template.md`, in this skill's folder; Step 4 fill
   - **PR title format:** ask the user: `free`, or `conventional commit` (titles like `feat: …`, usually because release-please builds the changelog from them). On a re-check, show the current value and ask the user to confirm it.
   - **Merge order:** rules such as database migrations by timestamp. Ask the user.
   - **Auto-merge:** always `never`.
+
+  If there's no GitHub repository to ask (no `origin`, or `gh repo view` fails), say so, take these values from the old config or the user, and mark them unconfirmed.
 - **Unattended runs:** ask the user one question, alongside the others: whether `/iwol:beads-run` should be able to take waves from implementation to merged PRs with nobody answering. Explain it with the template's wording, and default to no. Never turn it on because the repository looks ready for it: it hands the merge decision to the config.
   - **No:** the section is the one line `Unattended runs: off`. Writing it down means a later re-check doesn't ask again; it shows the current value for the user to confirm instead.
   - **Yes:** ask for the section's other lines, proposing a value for each and explaining it with the template's wording:
@@ -103,8 +105,6 @@ Follow the sections of `config.template.md`, in this skill's folder; Step 4 fill
     - **No run on the base branch.** Read the CI workflow's `on:` triggers: if it doesn't run on pushes to the base branch, or a `paths` filter can skip them, no run checks a merged wave, and each wave's close waits for a person.
     - **The reviewer and the workers are the same model.** Reviews do more when another engine writes them than the one that wrote the code. Under the public review workflow, where the stub's `default-reviewer` is `claude`, say that a Codex or Antigravity default gives an unattended run an independent reviewer, and leave the stub as it is unless the user asks.
     - **The base branch doesn't require its checks.** Read its required status checks, from the same rulesets and branch protection calls **Merge method** uses. If the gating jobs aren't required there, say that nothing on GitHub's side stops a merge when a run misreads a check, and that requiring them is the user's to set.
-
-  If there's no GitHub repository to ask (no `origin`, or `gh repo view` fails), say so, take these values from the old config or the user, and mark them unconfirmed.
 
 ## Step 4 — The reviewer: the stub and the Review section
 
