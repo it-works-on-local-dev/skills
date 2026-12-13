@@ -82,8 +82,12 @@ The `When it reviews:` signal says when the reviewer reviews by itself: for the 
 Request it the way the `Requesting a review:` signal says; for the shared review workflow, a comment:
 
 ```
-gh pr comment <PR> --body "/review"
+gh pr comment <PR> --body-file - <<'EOF'
+/review
+EOF
 ```
+
+Pass the comment through `--body-file -`, never as `--body "/review"`: in Git Bash on Windows, an argument that starts with `/` is rewritten into a Windows path before `gh` sees it, so the comment posted reads `C:/Program Files/Git/review`. The workflow doesn't take that for a request, nothing says so, and the round then waits out its timeout. Text on standard input isn't rewritten. The same goes for a request with options (*Review options*): put the whole line in the heredoc.
 
 Note the round's start and the comment's id as soon as it's posted (*Reading the review's state*). On a PR that changes the review workflow, don't post it; toggle instead (*A PR that changes the review workflow*).
 
