@@ -23,7 +23,7 @@ Don't try to detect bead ids strictly. If the argument is a single token that lo
 
 ## Step 2 — Work out the names
 
-Branch `<prefix>/<description>`, worktree `.claude/worktrees/<prefix>-<description>`, as `/iwol:implement` names them, so that `/iwol:implement` and `/iwol:ship` take the branch afterwards. Pick the prefix from the table in *Branch and commit naming* in `../ship/SKILL.md` by what the work is; anything that doesn't clearly fit is `chore`, so don't ask.
+Branch `<prefix>/<description>`, worktree `.claude/worktrees/<prefix>-<description>`, as `/iwol:implement` names them, so that `/iwol:implement` and `/iwol:ship` take the branch afterwards. Pick the prefix from the table in `../ship/naming.md` by what the work is; anything that doesn't clearly fit is `chore`, so don't ask.
 
 - **A prompt:** `<description>` is the prompt shortened to a few words, dropping filler such as "the", "a" and "some", put through the `<description>` rule in `worktrees.md`.
 - **A bead:** `<description>` is `<bead-id> <title>`, the id and the bead's title together, put through the same rule as one string. The id goes through it too, since `/iwol:implement <branch>` puts the whole description through the rule again and has to land on the same name: a dotted id such as `proj-a1b2.1.3` becomes `proj-a1b2-1-3`, and the 40-character cut applies to the id and the title together. Example: bead `proj-a1b2.1.3` "Add the export button" becomes `feat/proj-a1b2-1-3-add-the-export-button`.
@@ -43,9 +43,9 @@ Do the work inside the worktree, and only the task. If it turns out to need a de
 
 ## Step 5 — Check and commit
 
-1. Run the config's `Format:` command (skip it when it's `none`), then its `Full check:`, and report the result.
+1. Run the config's `Format:` command (skip it when it's `none`), then its `Full check:`, and report the result. The full check, not the narrowest ones `/iwol:implement` runs: this branch is never pushed, so no CI run will check the commit before it's handed over.
 2. **If the check fails,** show what failed and stop. Fix it within the task if the user asks; commit with the check still failing only if the user says so.
-3. Stage the task's files by name (never `git add -A` or `git add .`, and never a path in Files to leave alone) and commit on `<branch>`, with a message written as `/iwol:ship`'s *Branch and commit naming* says for the config's `PR title format:`. Never push.
+3. Stage the task's files by name (never `git add -A` or `git add .`, and never a path in Files to leave alone) and commit on `<branch>`, with a message written as `../ship/naming.md` says for the config's `PR title format:`. Never push.
 
 ## Step 6 — Leave and remove the worktree
 
