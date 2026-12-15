@@ -27,8 +27,10 @@ jobs:
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
           ./actionlint -color
 
+      # Pinned, like the review checks in code-review.yml, so a new release can't change what CI
+      # validates against; bump both together.
       - name: Install Claude Code CLI
-        run: npm install -g @anthropic-ai/claude-code
+        run: npm install -g @anthropic-ai/claude-code@2.1.347
 
       - name: Validate marketplace
         run: claude plugin validate .

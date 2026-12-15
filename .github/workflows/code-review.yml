@@ -22,7 +22,7 @@ jobs:
       default-claude-credential: sub
       approve: true
       checks: |
-        run_step setup claude-code npm install -g @anthropic-ai/claude-code
+        run_step setup claude-code npm install -g @anthropic-ai/claude-code@2.1.347
         run_step setup actionlint-script curl -fsSL -o "$RUNNER_TEMP/download-actionlint.bash" https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash
         run_step setup actionlint-install bash "$RUNNER_TEMP/download-actionlint.bash" 1.7.7 "$RUNNER_TEMP"
         run_step check validate-marketplace claude plugin validate .
