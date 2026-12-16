@@ -32,3 +32,4 @@ jobs:
         run_step check validate-marketplace claude plugin validate .
         run_step check validate-plugin claude plugin validate plugins/iwol
         run_step check actionlint "$RUNNER_TEMP/actionlint"
+        run_step check bead-workers bash -c 'tmp=$(mktemp -d) && sh plugins/iwol/agent-template/generate.sh "$tmp" && diff -r "$tmp" plugins/iwol/agents'
