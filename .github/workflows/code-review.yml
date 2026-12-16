@@ -23,8 +23,9 @@ jobs:
       approve: true
       exclude-paths: |
         plugins/iwol/agents
-      # Pinned to the same Claude Code version as ci.yml's install step; bump both together
-      # (Dependabot doesn't update versions inside these strings).
+      # Claude Code, actionlint and shellcheck are pinned to the same versions (and, for the linters,
+      # SHA-256 sums) as in ci.yml; bump both files together (Dependabot doesn't update versions
+      # inside these strings).
       checks: |
         export PATH="$RUNNER_TEMP:$PATH"
         run_step setup claude-code npm install -g @anthropic-ai/claude-code@2.1.347
