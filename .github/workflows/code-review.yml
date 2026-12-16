@@ -21,6 +21,8 @@ jobs:
       review-app-client-id: ${{ vars.REVIEW_APP_CLIENT_ID }}
       default-claude-credential: sub
       approve: true
+      exclude-paths: |
+        plugins/iwol/agents
       # Pinned to the same Claude Code version as ci.yml's install step; bump both together
       # (Dependabot doesn't update versions inside these strings).
       checks: |
@@ -30,3 +32,4 @@ jobs:
         run_step check validate-marketplace claude plugin validate .
         run_step check validate-plugin claude plugin validate plugins/iwol
         run_step check actionlint "$RUNNER_TEMP/actionlint"
+        run_step check bead-workers bash -c 'tmp=$(mktemp -d) && sh plugins/iwol/agent-template/generate.sh "$tmp" && diff -r "$tmp" plugins/iwol/agents'
