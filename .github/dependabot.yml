@@ -1,11 +1,23 @@
 # The CI and release workflows use actions at major tags (@v7), so minor and patch releases arrive
-# without a PR, and this opens one each week for any action whose next major version is out. The
-# review stub calls code-review's workflow at @v1, frozen at 1.2.1, so claude-code-action's pin
-# lives there, not here, and stays fixed until the stub moves to v2. None of these actions ship in
-# the plugin, so the PRs keep Dependabot's chore(deps) titles and cut no release.
+# without a PR and this opens one only for an action whose next major version is out. None of these
+# actions ship in the plugin, so the PRs keep Dependabot's chore(deps) titles and cut no release.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+      day: monday
+      time: '08:00'
+      timezone: Asia/Manila
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      github-actions:
+        patterns: ['*']
+    ignore:
+      # The review stub's ref is written and upgraded by /iwol:setup, so Dependabot leaves it alone
+      - dependency-name: it-works-on-local-dev/code-review*
