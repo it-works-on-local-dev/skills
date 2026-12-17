@@ -3,7 +3,7 @@ on:
   pull_request:
     types: [opened, ready_for_review]
     branches: [main]
-  # A comment line starting "/review [claude|codex] [model] [effort] [sub|api]" asks for a fresh review
+  # A comment line starting "/review [claude|codex|antigravity] [model] [effort] [sub|api]" asks for a fresh review
   issue_comment:
     types: [created]
 jobs:
