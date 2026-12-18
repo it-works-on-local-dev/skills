@@ -107,12 +107,21 @@ canonical() {
   printf '%s/%s\n' "$d" "$(basename "$1")"
 }
 
+# The repository's common git directory as an absolute path, or nothing when it can't be found.
+# Made absolute with cd and pwd, since git rev-parse --path-format=absolute needs git 2.31, and an
+# older git prints that flag back and exits 0.
+common_dir() {
+  local d
+  d=$(git rev-parse --git-common-dir 2>/dev/null) || return 0
+  (cd "$d" 2>/dev/null && pwd -P) || true
+}
+
 # True when core.hooksPath value $1 names this repository's .beads/hooks: relative, or as an
 # absolute path into the main checkout, where bd init stores it, this worktree or worktree $2.
 bd_hooks_path() {
   local v=${1%/} main base
   case "$v" in .beads/hooks|./.beads/hooks) return 0 ;; esac
-  main=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)
+  main=$(common_dir)
   main=${main%/.git}
   for base in "$main" "$top" "${2:-}"; do
     [ -n "$base" ] || continue
@@ -351,18 +360,34 @@ check_general() {
       say info "bd init" ".claude/settings.json has a SessionStart hook that runs bd prime"; found=1
     fi
   fi
-  # bd's git hook shims in .beads/hooks/, and core.hooksPath pointing there
-  files=$(git ls-files -- .beads/hooks | tr '\n' ' ' | sed 's/ $//')
-  if [ -n "$files" ]; then say info "bd init" "git tracks files in .beads/hooks/: $files"; found=1; fi
-  if [ -d .beads/hooks ]; then
-    files=$(git ls-files --others -- .beads/hooks | tr '\n' ' ' | sed 's/ $//')
-    if [ -n "$files" ]; then say info "bd init" ".beads/hooks/ has files git doesn't track: $files"; found=1; fi
-  fi
+  # bd's git hook shims in .beads/hooks/, and core.hooksPath pointing there. A hook is bd's only
+  # while it carries bd's marker: one without it is the repository's own, such as a hook whose bd
+  # section an earlier cleanup removed and kept the setting for.
+  for name in tracked untracked; do
+    if [ "$name" = tracked ]; then
+      files=$(git ls-files -- .beads/hooks)
+    else
+      files=$(git ls-files --others -- .beads/hooks)
+    fi
+    dirs=""; v=""
+    for f in $files; do
+      if [ -f "$f" ] && grep -q 'BEGIN BEADS INTEGRATION' "$f"; then dirs="$dirs $f"; else v="$v $f"; fi
+    done
+    dirs=${dirs# }; v=${v# }
+    if [ "$name" = tracked ]; then
+      if [ -n "$dirs" ]; then say info "bd init" "git tracks hook files in .beads/hooks/ that carry bd's markers: $dirs"; found=1; fi
+      if [ -n "$v" ]; then say info "beads hooks" "git tracks hook files in .beads/hooks/ without bd's markers, so the repository's own; leave them: $v"; fi
+    else
+      if [ -n "$dirs" ]; then say info "bd init" ".beads/hooks/ has hook files git doesn't track that carry bd's markers: $dirs"; found=1; fi
+      if [ -n "$v" ]; then say info "beads hooks" ".beads/hooks/ has hook files git doesn't track, without bd's markers, so the repository's own; leave them: $v"; fi
+    fi
+  done
   # core.hooksPath in each of this repository's git config files: the one the main checkout and
   # every worktree share, and each checkout's own config.worktree, where a value overrides the
   # shared one for that checkout alone. Global and system config are the user's own.
-  common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)
+  common=$(common_dir)
   hooks_path=""
+  if [ -z "$common" ]; then say unknown "core.hooksPath" "couldn't find the repository's git directory, so its git config wasn't read"; hooks_path=unread; fi
   for cfg in "$common/config" "$common/config.worktree" "$common"/worktrees/*/config.worktree; do
     [ -f "$cfg" ] || continue
     v=$(git config --file "$cfg" --get core.hooksPath 2>/dev/null || true)
@@ -375,7 +400,15 @@ check_general() {
          where="the own git config of the worktree at ${base:-an unknown path}" ;;
     esac
     if bd_hooks_path "$v" "$base"; then
-      say info "bd init" "core.hooksPath in $cfg, $where, points at bd's .beads/hooks: $v"; found=1
+      # The folder the setting names, which a relative value takes from the checkout it runs in.
+      case "$v" in /*) f=$v ;; *) f="${base:-$top}/$v" ;; esac
+      if [ ! -d "$f" ]; then
+        say info "bd init" "core.hooksPath in $cfg, $where, points at bd's .beads/hooks, which doesn't exist: $v"; found=1
+      elif grep -rqs 'BEGIN BEADS INTEGRATION' "$f"; then
+        say info "bd init" "core.hooksPath in $cfg, $where, points at bd's .beads/hooks: $v"; found=1
+      else
+        say info "core.hooksPath" "$v in $cfg, $where: no hook in that .beads/hooks carries bd's markers, so it serves the repository's own hooks; leave it"
+      fi
     else
       say info "core.hooksPath" "$v in $cfg, $where: not this repository's .beads/hooks, so the user's own; leave it"
     fi
