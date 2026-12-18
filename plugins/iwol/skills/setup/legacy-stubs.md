@@ -17,7 +17,7 @@ Propose moving a v1 stub to v2, the recommended version, and ask; `@v1` keeps wo
 
 ### Keeping it on v1
 
-If the user keeps v1, compare the stub with the v1 stub instead, and propose nothing about engines. The parts of `review-workflow.md` apply with these differences:
+If the user keeps v1, compare the stub with the v1 stub instead, including the credential words in its `issue_comment` comment (below), and propose nothing about engines. The parts of `review-workflow.md` apply with these differences:
 
 - **Names:** where `review-workflow.md` names the job `Reviewer` and its check `Reviewer / Claude`, a v1 stub has `Claude` and `Claude / review` (its checks are listed under *The stub* below); the `Reviewer:` fact names another job only where the stub keeps one.
 - **The interface:** `bash <this skill's folder>/scripts/review-interface.sh <ref> claude-code-review.yml`. It's v2's, except that Claude is the only engine, so there's no `default-reviewer`, no Codex or Antigravity input and no Codex or Antigravity secret, and the Claude inputs are `default-model`, `default-effort` and `default-credential` (`auto`, `oauth` or `api-key`, and only in releases that offer the credential choice, below).
@@ -30,7 +30,7 @@ If the user keeps v1, compare the stub with the v1 stub instead, and propose not
 - **The stub** keeps its file, usually `.github/workflows/claude-code-review.yml`, and differs from *The stub template* in:
   - `uses: it-works-on-local-dev/code-review/.github/workflows/claude-code-review.yml@v1`;
   - the `review` job's `name: Claude`, so its checks read `Code Review / Claude / review`, `/ request` and `/ checks`, and the comment above the job says so;
-  - the `issue_comment` comment's request line, `/review [model] [effort] [oauth|api-key]`, ending at `[effort]` where the workflow at the ref doesn't offer the credential choice;
+  - the `issue_comment` comment's request line, `/review [model] [effort] [<credential words>]`, ending at `[effort]` where the workflow at the ref doesn't offer the credential choice. As on v2 (*Engines* in `review-workflow.md`), the credential words name only what the stub passes, since a request naming a credential it doesn't pass gets a failure reply: `oauth` when it passes `CLAUDE_CODE_OAUTH_TOKEN` and `api-key` when it passes `ANTHROPIC_API_KEY`, in that order, joined with `|`, in brackets, as in `[oauth|api-key]` or `[oauth]` (under `secrets: inherit`, the ones the name lists show set). On a re-check, a comment that lists a credential the stub doesn't pass, or leaves out one it does, is a difference to propose;
   - only the Claude credential lines, and no `default-reviewer`, Codex or Antigravity input;
   - `default-credential: <oauth or api-key>` in place of `default-claude-credential`, and `default-model` and `default-effort` in place of the other `default-claude-*` inputs.
 - **The Review section:** the facts as `review-workflow.md` gives them, with:
