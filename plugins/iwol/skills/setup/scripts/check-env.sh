@@ -371,7 +371,14 @@ check_general() {
     fi
     dirs=""; v=""
     for f in $files; do
-      if [ -f "$f" ] && grep -q 'BEGIN BEADS INTEGRATION' "$f"; then dirs="$dirs $f"; else v="$v $f"; fi
+      # A tracked hook deleted from the working tree but not staged, as bd hooks uninstall leaves
+      # it, is judged by its index copy.
+      if { [ -f "$f" ] && grep -q 'BEGIN BEADS INTEGRATION' "$f"; } ||
+        { [ ! -e "$f" ] && git grep -q --cached -e 'BEGIN BEADS INTEGRATION' -- "$f"; }; then
+        if [ -e "$f" ]; then dirs="$dirs $f"; else dirs="$dirs $f (deleted, not staged)"; fi
+      else
+        v="$v $f"
+      fi
     done
     dirs=${dirs# }; v=${v# }
     if [ "$name" = tracked ]; then
@@ -404,6 +411,8 @@ check_general() {
       case "$v" in /*) f=$v ;; *) f="${base:-$top}/$v" ;; esac
       if [ ! -d "$f" ]; then
         say info "bd init" "core.hooksPath in $cfg, $where, points at bd's .beads/hooks, which doesn't exist: $v"; found=1
+      elif [ -z "$(ls -A "$f" 2>/dev/null)" ]; then
+        say info "bd init" "core.hooksPath in $cfg, $where, points at bd's .beads/hooks, which is empty: $v"; found=1
       elif grep -rqs 'BEGIN BEADS INTEGRATION' "$f"; then
         say info "bd init" "core.hooksPath in $cfg, $where, points at bd's .beads/hooks: $v"; found=1
       else
