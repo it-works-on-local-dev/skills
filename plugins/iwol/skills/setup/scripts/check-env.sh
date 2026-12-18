@@ -4,8 +4,9 @@
 # Usage:
 #   bash check-env.sh
 #       bd, python3, gh and origin, the worktree ignore rule, the plugin settings, which config
-#       files exist, the review workflow callers, what bd init wrote, and local skill or agent
-#       copies.
+#       files exist, the review workflow callers, what bd init wrote (its git hooks and the
+#       core.hooksPath pointing at them among it), whether .beads/config.yaml pins Dolt auto-push
+#       off, and local skill or agent copies.
 #   bash check-env.sh --review [--secret NAME]... [--variable NAME]... [--runner-variable NAME]...
 #       The public review workflow's facts: the secret and variable names set for this repository
 #       (names only, never values), its visibility, and the review bot's logins from PR history.
@@ -25,7 +26,7 @@
 
 set -euo pipefail
 
-usage() { sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; }
 
 review=0
 secrets=()
@@ -99,6 +100,63 @@ json_value() {
   ' "$2"
 }
 
+# Prints path $1 with its folder's symlinks resolved, or fails when that folder doesn't exist.
+canonical() {
+  local d
+  d=$(cd "$(dirname "$1")" 2>/dev/null && pwd -P) || return 1
+  printf '%s/%s\n' "$d" "$(basename "$1")"
+}
+
+# The repository's common git directory as an absolute path, or nothing when it can't be found.
+# Made absolute with cd and pwd, since git rev-parse --path-format=absolute needs git 2.31, and an
+# older git prints that flag back and exits 0.
+common_dir() {
+  local d
+  d=$(git rev-parse --git-common-dir 2>/dev/null) || return 0
+  (cd "$d" 2>/dev/null && pwd -P) || true
+}
+
+# True when core.hooksPath value $1 names this repository's .beads/hooks: relative, or as an
+# absolute path into the main checkout, where bd init stores it, this worktree or worktree $2.
+bd_hooks_path() {
+  local v=${1%/} main base
+  case "$v" in .beads/hooks|./.beads/hooks) return 0 ;; esac
+  main=$(common_dir)
+  main=${main%/.git}
+  for base in "$main" "$top" "${2:-}"; do
+    [ -n "$base" ] || continue
+    [ "$v" = "$base/.beads/hooks" ] && return 0
+    if [ -n "$(canonical "$v" || true)" ] && [ "$(canonical "$v" || true)" = "$(canonical "$base/.beads/hooks" || true)" ]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Prints how YAML file $1 sets dolt.auto-push, either as a nested dolt: mapping or as a flat
+# dolt.auto-push: key: off (false), value:<the value>, no-key (a dolt: mapping without it), inline
+# (dolt: with an inline value, such as a flow mapping), or no-dolt. A text check, not a YAML parser.
+dolt_auto_push() {
+  awk '
+    function clean(s) {
+      sub(/^[^:]*:[ \t]*/, "", s); sub(/[ \t]+#.*$/, "", s); sub(/[ \t\r]+$/, "", s)
+      gsub(/^["\047]|["\047]$/, "", s)
+      return s
+    }
+    /^dolt\.auto-push[ \t]*:/ { v = clean($0); next }
+    /^dolt[ \t]*:[ \t]*(#.*)?\r?$/ { dolt = 1; indolt = 1; next }
+    /^dolt[ \t]*:/ { inline = 1; next }
+    /^[^ \t#\r]/ { indolt = 0 }
+    indolt && /^[ \t]+auto-push[ \t]*:/ { v = clean($0) }
+    END {
+      if (v != "") { if (v ~ /^(false|False|FALSE)$/) print "off"; else print "value:" v }
+      else if (inline) print "inline"
+      else if (dolt) print "no-key"
+      else print "no-dolt"
+    }
+  ' "$1"
+}
+
 # owner/name from a remote URL or a GitHub URL, lower-cased: scp-like, ssh:// and https:// forms.
 repo_of() {
   printf '%s\n' "$1" | sed -E 's#\.git/?$##; s#/+$##; s#^.*[:/]([^/:]+/[^/:]+)$#\1#' | tr '[:upper:]' '[:lower:]'
@@ -139,7 +197,7 @@ review_callers() {
 }
 
 check_general() {
-  local v line src pattern origin_fetch origin_push gh_repo enabled market hook found f name dirs files
+  local v line src pattern origin_fetch origin_push gh_repo enabled market hook found f name dirs files common cfg where base scope hooks_path
   # --- bd ---
   if command -v bd >/dev/null 2>&1; then
     v=$(bd --version 2>/dev/null | head -n 1 || true)
@@ -302,7 +360,95 @@ check_general() {
       say info "bd init" ".claude/settings.json has a SessionStart hook that runs bd prime"; found=1
     fi
   fi
+  # bd's git hook shims in .beads/hooks/, and core.hooksPath pointing there. A hook is bd's only
+  # while it carries bd's marker: one without it is the repository's own, such as a hook whose bd
+  # section an earlier cleanup removed and kept the setting for.
+  for name in tracked untracked; do
+    if [ "$name" = tracked ]; then
+      files=$(git ls-files -- .beads/hooks)
+    else
+      files=$(git ls-files --others -- .beads/hooks)
+    fi
+    dirs=""; v=""
+    for f in $files; do
+      # A tracked hook deleted from the working tree but not staged, as bd hooks uninstall leaves
+      # it, is judged by its index copy.
+      if { [ -f "$f" ] && grep -q 'BEGIN BEADS INTEGRATION' "$f"; } ||
+        { [ ! -e "$f" ] && git grep -q --cached -e 'BEGIN BEADS INTEGRATION' -- "$f"; }; then
+        if [ -e "$f" ]; then dirs="$dirs $f"; else dirs="$dirs $f (deleted, not staged)"; fi
+      else
+        v="$v $f"
+      fi
+    done
+    dirs=${dirs# }; v=${v# }
+    if [ "$name" = tracked ]; then
+      if [ -n "$dirs" ]; then say info "bd init" "git tracks hook files in .beads/hooks/ that carry bd's markers: $dirs"; found=1; fi
+      if [ -n "$v" ]; then say info "beads hooks" "git tracks hook files in .beads/hooks/ without bd's markers, so the repository's own; leave them: $v"; fi
+    else
+      if [ -n "$dirs" ]; then say info "bd init" ".beads/hooks/ has hook files git doesn't track that carry bd's markers: $dirs"; found=1; fi
+      if [ -n "$v" ]; then say info "beads hooks" ".beads/hooks/ has hook files git doesn't track, without bd's markers, so the repository's own; leave them: $v"; fi
+    fi
+  done
+  # core.hooksPath in each of this repository's git config files: the one the main checkout and
+  # every worktree share, and each checkout's own config.worktree, where a value overrides the
+  # shared one for that checkout alone. Global and system config are the user's own.
+  common=$(common_dir)
+  hooks_path=""
+  if [ -z "$common" ]; then say unknown "core.hooksPath" "couldn't find the repository's git directory, so its git config wasn't read"; hooks_path=unread; fi
+  for cfg in "$common/config" "$common/config.worktree" "$common"/worktrees/*/config.worktree; do
+    [ -f "$cfg" ] || continue
+    v=$(git config --file "$cfg" --get core.hooksPath 2>/dev/null || true)
+    [ -n "$v" ] || continue
+    hooks_path=$v
+    case "$cfg" in
+      "$common/config") where="the git config the main checkout and every worktree share" ; base="" ;;
+      "$common/config.worktree") where="the main checkout's own git config" ; base="" ;;
+      *) base=$(sed 's#/\.git$##' "${cfg%/config.worktree}/gitdir" 2>/dev/null || true)
+         where="the own git config of the worktree at ${base:-an unknown path}" ;;
+    esac
+    if bd_hooks_path "$v" "$base"; then
+      # The folder the setting names, which a relative value takes from the checkout it runs in.
+      case "$v" in /*) f=$v ;; *) f="${base:-$top}/$v" ;; esac
+      if [ ! -d "$f" ]; then
+        say info "bd init" "core.hooksPath in $cfg, $where, points at bd's .beads/hooks, which doesn't exist: $v"; found=1
+      elif [ -z "$(ls -A "$f" 2>/dev/null)" ]; then
+        say info "bd init" "core.hooksPath in $cfg, $where, points at bd's .beads/hooks, which is empty: $v"; found=1
+      elif grep -rqs 'BEGIN BEADS INTEGRATION' "$f"; then
+        say info "bd init" "core.hooksPath in $cfg, $where, points at bd's .beads/hooks: $v"; found=1
+      else
+        say info "core.hooksPath" "$v in $cfg, $where: no hook in that .beads/hooks carries bd's markers, so it serves the repository's own hooks; leave it"
+      fi
+    else
+      say info "core.hooksPath" "$v in $cfg, $where: not this repository's .beads/hooks, so the user's own; leave it"
+    fi
+  done
+  for scope in global system; do
+    v=$(git config --"$scope" --get core.hooksPath 2>/dev/null || true)
+    [ -n "$v" ] || continue
+    hooks_path=$v
+    say info "core.hooksPath" "$v in the $scope git config: the user's own, outside this repository; leave it"
+  done
+  if [ -z "$hooks_path" ]; then say info "core.hooksPath" "not set"; fi
   if [ "$found" = 0 ]; then say info "bd init" "nothing found"; fi
+
+  # --- Dolt auto-push pinned off ---
+  if [ -f .beads/config.yaml ]; then
+    v=$(dolt_auto_push .beads/config.yaml)
+    if [ -n "$(tail -c 1 .beads/config.yaml)" ]; then
+      line=" (the file doesn't end in a newline: add one before appending)"
+    else
+      line=""
+    fi
+    case "$v" in
+      off) say pass "bd auto-push off" ".beads/config.yaml sets dolt.auto-push to false" ;;
+      no-dolt) say fail "bd auto-push off" ".beads/config.yaml has no dolt: mapping: propose appending a top-level dolt: block with auto-push: false$line" ;;
+      no-key) say fail "bd auto-push off" ".beads/config.yaml has a dolt: mapping without auto-push: propose adding auto-push: false under it" ;;
+      inline) say unknown "bd auto-push off" ".beads/config.yaml writes dolt: as an inline value; read it, and propose auto-push: false in it by hand" ;;
+      *) say fail "bd auto-push off" ".beads/config.yaml sets dolt.auto-push to ${v#value:}: propose setting it to false" ;;
+    esac
+  else
+    say n/a "bd auto-push off" "no .beads/config.yaml: bd init hasn't run here, and the next /iwol:setup checks it"
+  fi
 
   # --- local skill and agent copies ---
   dirs=""
