@@ -133,7 +133,7 @@ With another review bot or none, write, replace and propose no stub, check no re
    - each file, written or left as it was;
    - `bd`, `python3`, `gh` and the worktree ignore rule, as check-env.sh found them;
    - the `bd init` cleanup, as `bd-init-cleanup.md` says, or, when `bd init` hasn't run yet (`bd` isn't installed, or has no database here), that the next `/iwol:setup` offers it;
-   - bd's git hooks: whether the files in `.beads/hooks/` were removed and each `core.hooksPath` unset, with the command that puts it back, or left as they were, and any `core.hooksPath` of the user's own, left alone;
+   - bd's git hooks: whether the files in `.beads/hooks/` were removed and each `core.hooksPath` unset, with the command that puts it back, or left as they were, which the user chose when a kept hook file has the repository's own lines, and any `core.hooksPath` of the user's own, left alone;
    - Dolt auto-push: off already, pinned off now, or left as it was, or, with no `.beads/config.yaml` yet, that the next `/iwol:setup` checks it;
    - the reviewer the user chose, and with none, what that means for the other skills (Step 4);
    - for the public review workflow, what `review-workflow.md` reports: the stub and which version it calls, the review secrets, the variable and the app; otherwise that they weren't checked because the repository uses another review bot or none;
