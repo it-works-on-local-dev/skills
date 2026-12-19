@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.6.0](https://github.com/it-works-on-local-dev/skills/compare/v2.5.0...v2.6.0) (2026-12-19)
+
+
+### Features
+
+* have setup remove Beads' git hooks and pin Dolt auto-push off ([#86](https://github.com/it-works-on-local-dev/skills/issues/86)) ([9e10cfa](https://github.com/it-works-on-local-dev/skills/commit/9e10cfab07ec2e0770cea7a81ff479b3f29add67))
+
+
+### Bug Fixes
+
+* list only the stub's runnable engines in its /review comment ([#84](https://github.com/it-works-on-local-dev/skills/issues/84)) ([6edf018](https://github.com/it-works-on-local-dev/skills/commit/6edf018b33e87124b66cac713d3cec2a3619fabf))
+
 ## [2.5.0](https://github.com/it-works-on-local-dev/skills/compare/v2.4.0...v2.5.0) (2026-12-13)
 
 
