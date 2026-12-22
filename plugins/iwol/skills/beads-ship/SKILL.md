@@ -32,7 +32,7 @@ Every piece of `bd` state the beads skills share is defined once in `state-forma
 | `Merged in PR #<n> as <merge sha>` | bead | its PR merges | *`Merged in PR`* |
 | `Review retried on PR #<n> at <head sha>` | bead, or the sub-epic for the refresh PR | a review is retried | *`Review retried`* |
 | `Re-test needed after <sha>: steps <step>, …` | sub-epic | a fix round touches test steps | *`Re-test needed`* |
-| `Re-tested <date>: steps <step>, … pass`, and a line below it for each step the session ran in an attended re-test | sub-epic | re-tested steps pass | *`Re-tested`* |
+| `Re-tested <date>: steps <step>, … pass`, and a line below it for each step the session ran itself and passed in an attended re-test | sub-epic | re-tested steps pass | *`Re-tested`* |
 | `Files: <path>, …` | repair bead | it's created | *`Files:`* |
 | `Refresh PR #<n>` and the other refresh comments | sub-epic | the wave's refresh PR (`generated-once-per-wave.md`) | *Refresh comments* |
 | `Needs a person [run <n>]: …` and the other unattended-run comments | bead or sub-epic | only in *Unattended mode* | *Comments an unattended run adds* |
