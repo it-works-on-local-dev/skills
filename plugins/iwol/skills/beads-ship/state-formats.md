@@ -348,11 +348,14 @@ Example: `Re-test needed after d19a8f9: steps 2, 4, 6`
 
 ```
 Re-tested <date>: steps <step>, <step>, … pass
+Step <step> — run by the session: <what was observed>
+Step <step> — automated by <test name>
 ```
 
-Example: `Re-tested 2026-12-11: steps 2, 4, 6 pass`
+Example: `Re-tested 2026-12-11: steps 2, 4, 6 pass`, with `Step 4 — run by the session: the cart showed 3 items and a total of $24.00` below it.
 
 - It records passes only; a failed re-test is a `Finding` on the step's bead, which is reopened.
+- **The lines below the first are optional.** beads-ship's attended re-test writes one for each step the session ran itself and passed (`session-run-re-test.md`), in the form that says how the step got its result. A step with no such line in an attended run's comment was passed by the user. No script reads these lines, and the first line names every step that passed, whoever ran it.
 - **Written by** beads-ship after a re-test, for the steps that passed, even when others failed, so the re-test list leaves them out until a later fix touches them.
 - **Read by** beads-ship, for its re-test list; by beads-summarize-and-test, which treats a step it names as passed: a continued test skips it, and a saved plan marks it `pass (re-tested <date>)`; and by the retrospective.
 

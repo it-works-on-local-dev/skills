@@ -32,7 +32,7 @@ Every piece of `bd` state the beads skills share is defined once in `state-forma
 | `Merged in PR #<n> as <merge sha>` | bead | its PR merges | *`Merged in PR`* |
 | `Review retried on PR #<n> at <head sha>` | bead, or the sub-epic for the refresh PR | a review is retried | *`Review retried`* |
 | `Re-test needed after <sha>: steps <step>, …` | sub-epic | a fix round touches test steps | *`Re-test needed`* |
-| `Re-tested <date>: steps <step>, … pass` | sub-epic | re-tested steps pass | *`Re-tested`* |
+| `Re-tested <date>: steps <step>, … pass`, and a line below it for each step the session ran itself and passed in an attended re-test | sub-epic | re-tested steps pass | *`Re-tested`* |
 | `Files: <path>, …` | repair bead | it's created | *`Files:`* |
 | `Refresh PR #<n>` and the other refresh comments | sub-epic | the wave's refresh PR (`generated-once-per-wave.md`) | *Refresh comments* |
 | `Needs a person [run <n>]: …` and the other unattended-run comments | bead or sub-epic | only in *Unattended mode* | *Comments an unattended run adds* |
@@ -284,11 +284,12 @@ Never send a re-test step as a title alone or as a question card. Write it out i
 2. Take each step's line from the latest `Manual test plan` comment (Step 1's `step` lines give it). The comment keeps only one line per step.
 3. Before sending a step, do the setup its line records (`setup …`). If the step relies on something earlier steps in its group created, such as data the user added, and it's gone (for example after a database reset), recreate it first: yourself with SQL or seed data where you can, or by walking the user through those earlier steps again.
 4. Check the step against the code as it now is. Fix rounds change screens, labels and flows, so take the labels from the current code, not from the plan's line.
-5. Send the step written out in full by `test-steps.md`, one step per message, ending with its closing line, and wait for the user's reply. Label it with its place in this run and the plan's own step number, such as `Re-test 1 of 3 — Step 2.3 — <title>`. Before its numbered list, one line on why it's back, chosen by the step's current result (its `retest` line, worked out as *A step's current result* in `state-formats.md` says). This stage records results only in comments, so the plan's mark alone can be stale.
+5. Before sending the first step, in an attended run whose list has a step whose current result is a pass, read `session-run-re-test.md`, next to this file, and follow it. It offers to run the steps that passed before and haven't changed yourself, and leaves the rest to the user.
+6. Send the step written out in full by `test-steps.md`, one step per message, ending with its closing line, and wait for the user's reply. Label it with its place in this run and the plan's own step number, such as `Re-test 1 of 3 — Step 2.3 — <title>`. Before its numbered list, one line on why it's back, chosen by the step's current result (its `retest` line, worked out as *A step's current result* in `state-formats.md` says). This stage records results only in comments, so the plan's mark alone can be stale.
    - A fail: `Failed last time: <that finding's one-line summary>.`
    - A pass: `Passed before; re-testing after the fix for: <the one-line summary of the finding whose fix touched it>.`
    - No result anywhere (the plan marks it `blocked` or `not run`, and no comment names it): `Not run before.`
-6. If the list runs to more than about 10 steps, split it into groups of related steps the way `test-steps.md` splits a long test, and re-test one group per run.
+7. If the steps left for the user run to more than about 10, split them into groups of related steps the way `test-steps.md` splits a long test, and re-test one group per run.
 
 - All pass: add a `Re-tested <date>: steps <list> pass` comment on the sub-epic. If steps are left in other groups, end the run as *Ending a run* says, which offers the next run at once; that run re-tests the next group. Otherwise carry on.
 - Any fail: add a `Finding` comment for each fail on the step's bead, its `Re-test:` the step's own line, and reopen the bead. If any steps in this run passed, also add a `Re-tested <date>: steps <list> pass` comment on the sub-epic for them, so the re-test list leaves them out until a later fix touches them. Then end the run as *Ending a run* says, which offers the next run at once; that run starts with a fix round.
@@ -407,7 +408,7 @@ Everything else waits for a person, each with its question recorded on the PR's 
 
 ### Re-test
 
-Run the re-test list yourself, the way `/iwol:beads-summarize-and-test`'s *Unattended mode* gives a step its result: run the config's `Acceptance check:` again on the wave branch, then take each step as automated, run by this session, or needing a person. Run every group in this run. Record passes and failures as *Stage — Re-test* says, a failure's `Finding` with the step's full `Re-test:` line. Steps that need a person go by the config's `Steps nobody automated:` line: under `stop`, record the question on the sub-epic and end the stage; under `defer`, add a `Left for a person` comment on the sub-epic for them, in the form `unattended.md` gives, with each step's number and title copied from the latest plan. Being newer than the `Re-test needed` comment that brought a step back, it takes the step off the re-test list again until a later fix touches it.
+Run the re-test list yourself, the way `../summarize-and-test/session-run-steps.md` gives a step its result: run the config's `Acceptance check:` again on the wave branch, then take each step as automated, run by this session, or needing a person. Run every group in this run. Record passes and failures as *Stage — Re-test* says, a failure's `Finding` with the step's full `Re-test:` line. Steps that need a person go by the config's `Steps nobody automated:` line: under `stop`, record the question on the sub-epic and end the stage; under `defer`, add a `Left for a person` comment on the sub-epic for them, in the form `unattended.md` gives, with each step's number and title copied from the latest plan. Being newer than the `Re-test needed` comment that brought a step back, it takes the step off the re-test list again until a later fix touches it.
 
 ### Opening the PRs
 
