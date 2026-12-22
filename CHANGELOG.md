@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.7.0](https://github.com/it-works-on-local-dev/skills/compare/v2.6.0...v2.7.0) (2026-12-22)
+
+
+### Features
+
+* offer to run unchanged re-test steps in beads-ship ([#89](https://github.com/it-works-on-local-dev/skills/issues/89)) ([a6ab510](https://github.com/it-works-on-local-dev/skills/commit/a6ab5101e43e2e7df68d14d5530ae825703c3376))
+
 ## [2.6.0](https://github.com/it-works-on-local-dev/skills/compare/v2.5.0...v2.6.0) (2026-12-19)
 
 
