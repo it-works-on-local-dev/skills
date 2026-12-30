@@ -93,6 +93,8 @@ Note the round's start and the comment's id as soon as it's posted (*Reading the
 
 ### Review options
 
+**The parameter.** `/iwol:ship`, `/iwol:beads-ship` and `/iwol:beads-run` take these options as an optional parameter, in the same words a `/review` line does: `antigravity`, `codex high` or `fable max`. Given that way, or asked for in words ("use Antigravity for the reviews"), they're the user's request for every review the run asks for, the first one included, until the user names others. Without them, every review uses the reviewer's defaults. Each skill says where its args may hold them.
+
 The line takes the options the `Requesting a review:` signal lists, in any order: for the shared review workflow, `/review [claude|codex|antigravity] [model] [effort] [sub|api]` on v2, or `/review [model] [effort] [oauth|api-key]` on v1. Add an engine, model, effort or credential only when the user asks for one, e.g. `/review fable max`, `/review codex` or `/review api` (`/review api-key` on v1); otherwise add nothing to a request or a description. That signal says what can be picked (in the facts form, with the engine defaults and `Secrets passed:` facts), so name only what it offers:
 
 - an engine word only one it lists (`claude|codex|antigravity` on v2 now; a config written before Antigravity lists `claude|codex`);
@@ -101,7 +103,7 @@ The line takes the options the `Requesting a review:` signal lists, in any order
 
 Anything else: leave it out and tell the user it can't be picked.
 
-A review the reviewer starts by itself (a PR opened ready, a draft marked ready, a toggle) reads the PR description's last line starting `/review` the same way, with the defaults when there is none. So when the user asks for options for such a review, put `/review <what they asked for>` on its own line in the description, just before the attribution line: when opening the PR, or, before a toggle, with `gh pr edit <PR> --body-file -` and the whole body in a quoted heredoc (`<<'EOF'`). Editing the body starts no review. A description line that doesn't parse, or names an engine with no secret passed, falls back to all the defaults, and a credential the stub doesn't pass is ignored and the default used, so hold it to the rules above. The line applies to every later toggle too, so once that round's summary arrives, put it back as it was unless the user wants it kept.
+A review the reviewer starts by itself (a PR opened ready, a draft marked ready, a toggle) reads the PR description's last line starting `/review` the same way, with the defaults when there is none. So when the user asks for options for such a review, put `/review <what they asked for>` on its own line in the description, just before the attribution line: when opening the PR, or, before a toggle or before marking a draft ready, with `gh pr edit <PR> --body-file -` and the whole body in a quoted heredoc (`<<'EOF'`). Editing the body starts no review. A description line that doesn't parse, or names an engine with no secret passed, falls back to all the defaults, and a credential the stub doesn't pass is ignored and the default used, so hold it to the rules above. The line applies to every later toggle too, so once that round's summary arrives, put it back as it was unless the user wants it kept, as they do when the options came as the parameter.
 
 ### A PR that changes the review workflow
 

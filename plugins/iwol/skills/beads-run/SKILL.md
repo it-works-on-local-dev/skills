@@ -1,7 +1,7 @@
 ---
 name: beads-run
 description: Run a Beads wave, or every remaining wave of an epic, from implementation to merged pull requests with nobody answering. Runs /iwol:beads-implement, /iwol:beads-summarize-and-test and /iwol:beads-ship in turn in unattended mode, where the session runs the test steps itself and a PR that meets the config's conditions merges without a yes, and stops at the first thing only a person can decide. Only for a repository whose config turns unattended runs on. Use when the user runs /iwol:beads-run <epic-id or sub-epic-id>.
-argument-hint: <epic-id | sub-epic-id>
+argument-hint: '<epic-id | sub-epic-id> [claude|codex|antigravity] [model] [effort] [sub|api]'
 disable-model-invocation: true
 ---
 
@@ -22,6 +22,8 @@ If no bead ID is in the command args, stop and ask for it. Don't guess from the 
 - **Leaf bead** — stop. A run covers a whole wave; ask for the sub-epic or the epic.
 - **Doesn't resolve** — say so and stop.
 
+**Review options**, optional, come after the ID in the words a `/review` line takes: `<id> antigravity`, or `<id> codex high`. They pick the reviewer for every PR of every wave this run covers, in place of the reviewer's defaults, and change nothing in the config. If anything else follows the ID, stop and ask what it means.
+
 ## Step 1 — Check the run can start
 
 Check all of this before changing anything. A run that can't finish its first stage is better not started.
@@ -35,6 +37,7 @@ Check all of this before changing anything. A run that can't finish its first st
   Don't turn it on yourself, and don't offer to.
 - **The section is complete.** It has `Steps nobody automated:`, `Merge without a person:`, `Always needs a person:` and `Ship runs per wave:`. If one is missing, stop and ask for `/iwol:setup`.
 - **The tools are there.** `bd` and `gh` run (`bd show <id>`, `gh auth status`); `python3` runs, which the stages' scripts read `bd` with; the `iwol:bead-…` worker agents are loaded; the session has `EnterWorktree`, which the stages need to move into the wave's worktree, and can run a command in the background, which `/iwol:beads-ship`'s watch needs. If one is missing, say which and stop.
+- **The review options can be used**, when the args have any. Read *Review options* in `../ship/review-loop.md` and check each against what the config's reviewer offers. If one can't be picked, such as an engine with no secret passed, if two contradict each other, or if the reviewer can't be asked or is `none`, stop and say what can be picked. Don't start on the defaults instead: nobody would be there to notice.
 - **Earlier waves are closed.** For the first wave of the run, every earlier sub-epic of its epic is closed. If one isn't, stop and name it.
 
 Then tell the user, in a few lines, what's about to happen, taken from the config:
@@ -42,6 +45,7 @@ Then tell the user, in a few lines, what's about to happen, taken from the confi
 - which waves the run covers;
 - what it does about merging: merges a PR itself once it's clean, or takes each PR to ready and stops (`Merge without a person:`), and which paths always wait for a person;
 - what it does with test steps it can't run itself (`Steps nobody automated:`);
+- who reviews its PRs: the review options it was given, or the config's default reviewer;
 - that it stops at anything only a person can decide, and records the question on the bead;
 - that saying "stop" ends it after the command in flight, and that a permission prompt pauses it until they answer.
 
@@ -60,7 +64,7 @@ Read the sub-epic's comments that start `Unattended run ` (`bd comments <sub-epi
 - **If the latest is a `started` comment with no `finished` or `stopped` after it, a run is open, and it may still be alive.** A run stays open for hours, and the session driving it can be in another terminal, on another machine or in the cloud. Two sessions driving one wave would both push, fix and merge, with nothing between them. So don't assume it was abandoned. This is the one question this skill asks, and the user is there to answer it, having just typed the command: show them the open run's number and start date and the sub-epic's latest comment with its time, and ask whether any other session could still be running it.
   - **They say no:** close it, `bd comments add <sub-epic-id> "Unattended run <k> stopped: interrupted"`, and go on.
   - **They say yes, aren't sure, or don't answer:** stop here. Change nothing on the wave, and don't go on to a later wave.
-- Then open this one: `bd comments add <sub-epic-id> "Unattended run <n> started <date>"`, where `<n>` is one more than the number of `started` comments. Say the number in your reply, so the conversation, and any summary of it, records which run this session opened.
+- Then open this one: `bd comments add <sub-epic-id> "Unattended run <n> started <date>"`, where `<n>` is one more than the number of `started` comments. When the run was given review options, end the comment with them: `Unattended run <n> started <date>, reviews: <options>`, as in `reviews: antigravity`. `/iwol:beads-ship` reads them from there, so they survive a summarised context. Say the number in your reply, so the conversation, and any summary of it, records which run this session opened.
 
 This comment is what turns unattended mode on for the wave's stages, and only for the session that wrote it: each stage checks that the open run is the one this session opened (`unattended.md`, condition 3). From here until the run is closed (*Close the run* below), never end the session's work on this wave without closing it.
 
@@ -142,7 +146,7 @@ Go on to the next sub-epic only when all of these hold:
 - the wave just run closed;
 - the epic has another sub-epic that isn't closed.
 
-Then run Step 2 for it. Otherwise go to Step 4.
+Then run Step 2 for it, with the same review options: the `started` comment this run wrote on the wave just closed has them. Otherwise go to Step 4.
 
 A session that started inside a wave's worktree stays there after that wave closes: in unattended mode the clean-up leaves that one worktree in place rather than delete the session's own folder. The next wave still gets a worktree of its own, which its stages create and enter as usual.
 
@@ -156,14 +160,14 @@ Keep it short. A person reading it should know what merged, what waits for them,
 - **Needs a person:** each open `Needs a person [run <n>]` question, in full, with the bead it's on.
 - **Left for a person:** the steps of each wave's latest test plan that are left for a person (`unattended.md`), with their titles. Leave out a comment's line that matches no step of the latest plan.
 - **Decided without a person:** repair beads the run created, and CI runs it re-ran or recovered.
-- **What to type next.** When a wave waits on a person, the attended command that asks them its questions, then this command again to carry on, each in its own `text` block with the real ids:
+- **What to type next.** When a wave waits on a person, the attended command that asks them its questions, then this command again to carry on, each in its own `text` block with the real ids. Add the run's review options, when it had any, after the ID in this command and in `/iwol:beads-ship`, since neither takes them from an earlier run; the other two take none:
 
   ```text
-  /iwol:beads-ship <sub-epic id>
+  /iwol:beads-ship <sub-epic id> [review options]
   ```
 
   ```text
-  /iwol:beads-run <id this run was given>
+  /iwol:beads-run <id this run was given> [review options]
   ```
 
   Use `/iwol:beads-summarize-and-test <sub-epic id>` in place of the first only when the test stage stopped, on steps still `not run` in the plan; test steps a ship run's re-test stopped on stay with `/iwol:beads-ship`, since a new test session would plan the wave afresh. Use `/iwol:beads-implement <sub-epic id>` when it's a question from the implement stage or a `blocked` bead with no open finding. A `blocked` bead with an open finding was blocked by a fix round and stays with `/iwol:beads-ship`, which has its findings and its stash.

@@ -1,6 +1,7 @@
 ---
 name: beads-ship
 description: Take a tested Beads wave to merged pull requests, one PR per bead, and close the wave's sub-epic once they have all merged. Each run reads the wave's state afresh and moves its PRs on — opening them, triaging review comments and CI failures with the user, sending fixes through beads-implement, answering every review thread, and merging on the user's yes. Use after /iwol:beads-summarize-and-test, or when the user runs /iwol:beads-ship <sub-epic-id> or says things like "open the PRs for this wave", "handle the review", "address the review comments", "ship the wave", "is the wave ready to merge", or "merge the wave". Always use this skill for a wave's PRs — do not open, fix, or merge them ad hoc. For a pull request that isn't part of a Beads wave, use /iwol:ship instead.
+argument-hint: '<sub-epic-id> [claude|codex|antigravity] [model] [effort] [sub|api]'
 ---
 
 # Beads Ship
@@ -62,6 +63,8 @@ If no bead ID is in the conversation or the command args, stop and ask for it. D
 - **Doesn't resolve** — say so and stop.
 
 If the args end with `unattended`, read **Unattended mode** below before going any further: it says whether the mode is on, and what changes when it is. Leave the word out of the ID.
+
+The words after the ID in the args, leaving out a last `unattended`, are this run's review options (*Requested review options* in *Review requests*) only when every one of them is a word a `/review` line takes: an engine, a model, an effort or a credential, as in `<sub-epic id> antigravity` or `<sub-epic id> codex high`. Otherwise they're a request in words, even if one of them is also an option (`<sub-epic id> address the codex review comments`), and set a reviewer only when they ask for one in so many words (`<sub-epic id> use Antigravity for the reviews`).
 
 Once it resolves to a sub-epic, name the session `[<sub-epic id>] ship-<n>`, where `<n>` numbers this run among the wave's `beads-ship` runs. Count the sub-epic's comments that start `Ship session ` (`bd comments <sub-epic-id> --json`): `<n>` is one more. Add `bd comments add <sub-epic-id> "Ship session <n>"`, so the next run counts this one, even where the session can't be renamed. Rename it with the Claude desktop app's session-title tool (`set_session_title` with the session `self`; load it with ToolSearch if it's deferred). Where there's no such tool, as in the CLI, skip the rename without mentioning it. If the app asks the user to approve the new title, because they named the session themselves, leave it to them. Every run does this, however it starts: in a new session or in one that already ran it, by the command, by a request like those in this skill's description, or by a `here` reply (see *Ending a run*). So the comments count the wave's real runs, and a session's title shows its latest run. The typed command or a `here` reply always starts a new run, stopping any watch still running from the last one. A request in words starts one only while no run is in progress. An answer to the current run's own questions, such as the go-ahead to fix findings or the yes to merge, belongs to that run, and so does reading this skill again mid-run, as after the session's context is summarised: neither adds a comment.
 
@@ -184,17 +187,17 @@ End the run with the next run, never a question card, and never by starting a se
    - **A new session** otherwise: once this session has done anything else, such as a fix round, a re-test, a sync with `main`, the wave's first commit, a CI re-run or recovery, a repair bead or a clean-up; from its third run on; or when it can't tell how many runs it has done (after its context was summarised, say).
 
    The reason names which case applies, and adds that past half on the context meter, a new session is the better pick.
-2. **The command for a new session**, in a `text` block with the real id:
+2. **The command for a new session**, in a `text` block with the real id, followed by this run's review options when it had any, so the next run keeps the same reviewer:
 
    ```text
-   /iwol:beads-ship <sub-epic-id>
+   /iwol:beads-ship <sub-epic-id> [review options]
    ```
 
 3. Then: or reply `here` to run it in this session.
 
 ### What `here` does
 
-A `here` reply starts a complete new run of this skill for the same sub-epic, at Step 0: the next `Ship session <n>` comment on the sub-epic, the session renamed `[<sub-epic id>] ship-<n>` with the new number, and all of Step 1's state read again from git, GitHub and `bd`. Take nothing from what this session remembers of earlier runs, a yes to merge included.
+A `here` reply starts a complete new run of this skill for the same sub-epic, at Step 0: the next `Ship session <n>` comment on the sub-epic, the session renamed `[<sub-epic id>] ship-<n>` with the new number, and all of Step 1's state read again from git, GitHub and `bd`. Take nothing from what this session remembers of earlier runs, a yes to merge included, except the review options in the command you just offered: `here` stands for that command.
 
 ## Stage — Triage
 
@@ -367,7 +370,7 @@ How to request a review, and when the reviewer reviews by itself, are the `Reque
 - **A partial review** (`summary on-head partial`, or an older summary that says so in the reviewer's own words) isn't clean, even with no findings. Triage its findings as usual. If a fix round pushes to the PR, that push's request covers it. If triage leaves nothing to push, request another review once every thread from that summary has its outcome reply and is resolved, even though nothing was pushed. From the PR's 4th summary on (*Round limit*), ask the user before requesting it.
 - **A round that ended without a summary** (any `round` value but a summary, `activity`, `pending` or `closed`, or, with `--raw`, activity you sorted as a failure by the reviewer's signals): read *When a review fails* in `<ship>/review-loop.md`, and do what it says for a skill that reads once. Step 1 reads each PR's latest request once, and no case waits for a review. A retry happens only where that section says, and each one is recorded with a `Review retried` comment, on the PR's bead or, for the refresh PR, on the sub-epic; Step 1's `retried` lines show those already made.
 - **A request with no in-progress sign.** Under 5 minutes old (the request comment's `created_at` against now), report it as "requested, not picked up yet" and leave that PR for the next run; the watch covers it. Don't request again; the next run reads it afresh. After 5 minutes, do what `<ship>/review-loop.md` says for a skill that reads once: *When a review fails* when `review-status.sh` ended the round (`no-sign`, `request-run-failed` or `request-run-stop`), and, with no picker job, where its round stays `pending`, *Reading the review's state*: stop and tell the user, with the request comment's link, and post no further request on that PR until they say.
-- **Requested review options:** only when the user asked this run for a review engine, model, effort or credential. Every `/review` comment the run posts names them, and every PR the run opens, bead PRs and the refresh PR alike, gets a line `/review <what they asked for>` on its own just before the attribution line in its description, for the first review a reviewer starts by itself. *Review options* in `<ship>/review-loop.md` says what the `Requesting a review:` signal lets you name. Without such a request, add nothing to a request or a description.
+- **Requested review options:** only when the user asked this run for a review engine, model, effort or credential, as the optional parameter after the ID (Step 0) or in words. Every `/review` comment the run posts names them, and every PR the run opens, bead PRs and the refresh PR alike, gets a line `/review <what they asked for>` on its own just before the attribution line in its description, for the first review a reviewer starts by itself. *Review options* in `<ship>/review-loop.md` says what the `Requesting a review:` signal lets you name. Without such a request, add nothing to a request or a description.
 - **A PR that changes the review workflow:** wherever these rules request a review on it, toggle the PR to draft and back instead of posting a request comment, as *A PR that changes the review workflow* in `<ship>/review-loop.md` says; a PR that conflicts with `main` goes through **Sync with main** first. Step 1 counts the PR's latest `ready_for_review` event as its request.
 
 ## Unattended mode
@@ -413,7 +416,7 @@ Run the re-test list yourself, the way `../summarize-and-test/session-run-steps.
 ### Opening the PRs
 
 - **Titles under `conventional commit`:** use the title the skill would have proposed, without waiting for it to be confirmed. Take the type from the bead's task-kind label as written, and never add a `!`: a breaking change is a person's call.
-- **Review options:** none. Requests and descriptions use the reviewer's defaults.
+- **Review options:** the ones the open run's `Unattended run <n> started` comment names after `reviews: `, and none when it names none. They're what the user gave `/iwol:beads-run`, so they count as asked for in this run (*Requested review options*). Take them only from that comment, read afresh each run, never from what the session remembers or from a note about an earlier wave.
 
 ### Reviews and CI that go nowhere
 

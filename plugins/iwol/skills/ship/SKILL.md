@@ -1,6 +1,7 @@
 ---
 name: ship
 description: 'Branch off the base branch, commit the current Claude session''s changes, push, and open a PR against it (draft by default) — or, if the current branch already has an open PR, push follow-up commits to it. Also waits for CI, runs the Claude review loop, marks drafts ready for review, and merges the PR and cleans up its branch the way the repository''s iwol config says. Use when the user runs /iwol:ship, or asks to "ship this", "open a PR", "create a PR against main", "draft a PR", "add this to the PR", "push more commits to this PR", "mark the PR ready", or "merge the PR", or otherwise wants the session''s changes turned into (or added to, promoted out of draft in, or merged as) a pull request targeting the base branch. For releasing to production (merging the Release PR), use /iwol:create-release instead. For a Beads wave''s PRs, use /iwol:beads-ship.'
+argument-hint: '[claude|codex|antigravity] [model] [effort] [sub|api]'
 ---
 
 # /iwol:ship
@@ -22,6 +23,11 @@ In this skill, `main` means the base branch the config's Git and GitHub section 
 Some parts of this skill apply only under a condition, and say so where they start: "**Under `conventional commit`**" (the PR title format), "**Under `squash`**" or "**Under `merge`**" (the merge method), "**Under `self-hosted`**" or "**Under `hosted`**" (where CI runs), and "**With releases**" (Releases isn't `none`). Skip a part whose condition doesn't hold.
 
 `<ship>` below is this skill's folder, the one this file is in. Its scripts run as `bash <ship>/scripts/<name>.sh …`, and each prints its usage with `--help`. The other files next to this one are read only when a step below says so.
+
+## The args
+
+- **Review options:** when every word of the args is one `/review` takes (an engine, a model, an effort or a credential, as in `/iwol:ship antigravity` or `/iwol:ship codex high`), they're the review options for this session's PRs, and the user asked for them. *Review options* in `review-loop.md` says which can be picked and what they apply to. They say nothing about draft or ready.
+- **Anything else** is a request in words, such as "draft a PR" or "merge PR #39". Read it as one, even if a word in it is also an option ("fix the codex config"). It can still ask for a reviewer in so many words ("draft it, reviews by Antigravity").
 
 ## Conventions
 
@@ -120,11 +126,11 @@ If the current branch already has an open PR against `main`, stay on that branch
 - **After each push:**
   - Wait for CI ([CI check](#ci-check)) and report the result. A failure is reported to the user, with its cause from the log, and fixed only once they say so, except during a merge (see [Merging](#merging)).
   - If the reviewer has already reviewed the PR, that review no longer covers the new head. Request a re-review (**Request a re-review** in the [Claude review loop](#claude-review-loop)) before any auto-merge.
-  - Compare the PR's title and body (`gh pr view <PR> --json title,body`) with its full diff. If they'd now mislead a reviewer, or (**under `conventional commit`**) the title's type no longer fits the most significant change (see `naming.md`), run `gh pr edit <PR> --title '…' --body-file -` with the new body in a quoted heredoc (`<<'EOF'`), as in **Push and open the PR**, keeping `## Summary`, `## Test plan`, and the footer. Otherwise leave them.
+  - Compare the PR's title and body (`gh pr view <PR> --json title,body`) with its full diff. If they'd now mislead a reviewer, or (**under `conventional commit`**) the title's type no longer fits the most significant change (see `naming.md`), run `gh pr edit <PR> --title '…' --body-file -` with the new body in a quoted heredoc (`<<'EOF'`), as in **Push and open the PR**, keeping `## Summary`, `## Test plan`, the `/review` line if the body has one, and the footer. Otherwise leave them.
 
 ## Marking a draft ready
 
-Only when the user says so ("mark it ready", "take it out of draft"), never just because the work looks done: `gh pr ready <PR>`. If several PRs from this session are open and the user didn't say which, ask. This triggers the reviewer's review when the `When it reviews:` signal says marking ready does (see *Where the signals come from* in `review-loop.md`).
+Only when the user says so ("mark it ready", "take it out of draft"), never just because the work looks done: `gh pr ready <PR>`. If several PRs from this session are open and the user didn't say which, ask. When the user asked for review options, first check that the description's last line starting `/review` names them (`gh pr view <PR> --json body --jq .body`), and put it right as *Review options* in `review-loop.md` says if it doesn't: the review that marking ready starts takes its options from there. This triggers the reviewer's review when the `When it reviews:` signal says marking ready does (see *Where the signals come from* in `review-loop.md`).
 
 ## Claude review loop
 

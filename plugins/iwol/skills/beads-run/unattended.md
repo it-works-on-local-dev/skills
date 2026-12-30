@@ -10,7 +10,7 @@ Unattended mode is on for a skill's run only when all three of these hold. Check
 
 1. **The config allows it.** `.claude/iwol-config.md` has an `## Unattended runs` section whose `Unattended runs:` line says `on`. A config without the section, as every config written before it existed, means off.
 2. **`/iwol:beads-run` ran the skill, in this session**, with `unattended` as the last word of its args: `<sub-epic id> unattended`. A fix round is part of the `/iwol:beads-ship` run that reads `fix-mode.md` for it, and takes no word of its own. This session's conversation, or its summary, shows the user's `/iwol:beads-run` command and that skill's *Run the stage* step starting this one. A session with no such command in it is never in unattended mode, whatever the args and the comments say.
-3. **The wave has an open unattended run, and this session opened it.** Among the sub-epic's comments that start `Unattended run `, the latest is `Unattended run <n> started <date>`: no `Unattended run <n> finished` or `Unattended run <n> stopped` comment follows it. And `<n>` is the number this session's `/iwol:beads-run` gave when it opened its run for this wave, as this conversation or its summary shows. An open run with another number is another session's: that session, or a person, closed this one's run and started again, so this session's go-ahead is gone. Only `/iwol:beads-run` writes these. For a leaf bead in fix mode, the sub-epic is the bead's parent.
+3. **The wave has an open unattended run, and this session opened it.** Among the sub-epic's comments that start `Unattended run `, the latest is `Unattended run <n> started <date>`, with or without review options after the date: no `Unattended run <n> finished` or `Unattended run <n> stopped` comment follows it. And `<n>` is the number this session's `/iwol:beads-run` gave when it opened its run for this wave, as this conversation or its summary shows. An open run with another number is another session's: that session, or a person, closed this one's run and started again, so this session's go-ahead is gone. Only `/iwol:beads-run` writes these. For a leaf bead in fix mode, the sub-epic is the bead's parent.
 
 `<n>` below is that open run's number.
 
@@ -77,7 +77,7 @@ Comments an unattended run adds, besides the ones the skills already write, whic
 
 | Comment | On | Written by | Means |
 | --- | --- | --- | --- |
-| `Unattended run <n> started <date>` | sub-epic | `/iwol:beads-run` | The run is open |
+| `Unattended run <n> started <date>`, then `, reviews: <options>` when the run was given review options | sub-epic | `/iwol:beads-run` | The run is open, and `/iwol:beads-ship` asks for its reviews with those options |
 | `Unattended run <n> finished: <result>` | sub-epic | `/iwol:beads-run` | The wave closed in this run |
 | `Unattended run <n> stopped: <reason>` | sub-epic | `/iwol:beads-run` | The run ended with the wave still open |
 | `Needs a person [run <n>]: …` | bead or sub-epic | any stage | A question nobody was there to answer |
