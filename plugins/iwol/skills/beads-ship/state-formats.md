@@ -398,7 +398,7 @@ The whole form, line by line, is in `retrospective.md`, next to this file, under
 Only in a repository whose config turns unattended runs on, and only while `/iwol:beads-run` runs a wave. They're listed here so a reader can tell them from the forms above; who writes each, and what it means, is in *Records* in `../beads-run/unattended.md`:
 
 ```
-Unattended run <n> started <date>
+Unattended run <n> started <date>[, reviews: <options>]
 Unattended run <n> finished: <result>
 Unattended run <n> stopped: <reason>
 Needs a person [run <n>]: <the question>

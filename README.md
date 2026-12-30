@@ -94,6 +94,8 @@ Model and Effort are the settings recommended for the session that runs the skil
 | `/iwol:create-release` | Cuts a production release by merging the Release PR that release-please keeps open, on your explicit go-ahead, after showing its version and changelog and checking new database migrations for destructive statements. Then watches the tag and the GitHub Release, watches the tag's deploy run when the config names a deploy workflow, and verifies production when the config names a version URL. For repositories whose config describes releases. | `opus` | `high` |
 | `/iwol:setup` | Sets up the plugin in a repository, or re-checks one that already uses it: writes `.claude/iwol-config.md`, enables the plugin in `.claude/settings.json`, writes the review workflow stub when the repository uses the public review workflow, offers to clean up the agent instructions, git hooks and `core.hooksPath`, and Codex and Cursor files `bd init` writes, offers to pin Dolt auto-push off in `.beads/config.yaml`, and reports what's missing and which local skill or agent copies to delete. | `sonnet` | `high` |
 
+**Choosing the reviewer.** `/iwol:ship`, `/iwol:beads-ship` and `/iwol:beads-run` take an optional reviewer, in the words a `/review` line takes: `[claude|codex|antigravity] [model] [effort] [sub|api]`. For example, `/iwol:ship antigravity`, `/iwol:beads-ship <sub-epic id> codex high` or `/iwol:beads-run <id> antigravity`. It applies to every review of that session's PRs, that ship run or that unattended run, and changes nothing in the config. Without it, reviews use the review workflow's default reviewer. Name only an engine the repository's review stub passes a secret for.
+
 ### Session names
 
 In the Claude desktop app, the bead skills name their session after the bead they run on, so the sidebar shows what each session is doing. `/iwol:implement` and `/iwol:run-side-quest` leave the session's title alone, so that session keeps the name the app gave it. A CLI session can't be renamed, so it keeps its name.
@@ -136,7 +138,7 @@ To select it, run `/output-style iwol:adhd`, or pick it under **Output style** i
 
 ## Unattended runs
 
-By default every wave is attended: `/iwol:beads-summarize-and-test` walks you through the test steps, and `/iwol:beads-ship` asks before it acts on a triage and before it merges. `/iwol:beads-run <epic id or sub-epic id>` runs the same three skills with nobody answering. It's off until a repository's config turns it on, and without it nothing about the other skills changes.
+By default every wave is attended: `/iwol:beads-summarize-and-test` walks you through the test steps, and `/iwol:beads-ship` asks before it acts on a triage and before it merges. `/iwol:beads-run <epic id or sub-epic id>` runs the same three skills with nobody answering. It's off until a repository's config turns it on, and without it nothing about the other skills changes. To pick the reviewer for a run, add it after the ID: `/iwol:beads-run <id> antigravity`.
 
 **Turning it on.** Run `/iwol:setup` and say yes when it asks about unattended runs. It writes an `## Unattended runs` section to `.claude/iwol-config.md`:
 

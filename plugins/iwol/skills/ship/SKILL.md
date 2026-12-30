@@ -1,6 +1,7 @@
 ---
 name: ship
 description: 'Branch off the base branch, commit the current Claude session''s changes, push, and open a PR against it (draft by default) — or, if the current branch already has an open PR, push follow-up commits to it. Also waits for CI, runs the Claude review loop, marks drafts ready for review, and merges the PR and cleans up its branch the way the repository''s iwol config says. Use when the user runs /iwol:ship, or asks to "ship this", "open a PR", "create a PR against main", "draft a PR", "add this to the PR", "push more commits to this PR", "mark the PR ready", or "merge the PR", or otherwise wants the session''s changes turned into (or added to, promoted out of draft in, or merged as) a pull request targeting the base branch. For releasing to production (merging the Release PR), use /iwol:create-release instead. For a Beads wave''s PRs, use /iwol:beads-ship.'
+argument-hint: '[claude|codex|antigravity] [model] [effort] [sub|api]'
 ---
 
 # /iwol:ship
@@ -22,6 +23,11 @@ In this skill, `main` means the base branch the config's Git and GitHub section 
 Some parts of this skill apply only under a condition, and say so where they start: "**Under `conventional commit`**" (the PR title format), "**Under `squash`**" or "**Under `merge`**" (the merge method), "**Under `self-hosted`**" or "**Under `hosted`**" (where CI runs), and "**With releases**" (Releases isn't `none`). Skip a part whose condition doesn't hold.
 
 `<ship>` below is this skill's folder, the one this file is in. Its scripts run as `bash <ship>/scripts/<name>.sh …`, and each prints its usage with `--help`. The other files next to this one are read only when a step below says so.
+
+## The args
+
+- **Review options:** when every word of the args is one `/review` takes (an engine, a model, an effort or a credential, as in `/iwol:ship antigravity` or `/iwol:ship codex high`), they're the review options for this session's PRs, and the user asked for them. *Review options* in `review-loop.md` says which can be picked and what they apply to. They say nothing about draft or ready.
+- **Anything else** is a request in words, such as "draft a PR" or "merge PR #39". Read it as one, even if a word in it is also an option ("fix the codex config"). It can still ask for a reviewer in so many words ("draft it, reviews by Antigravity").
 
 ## Conventions
 
