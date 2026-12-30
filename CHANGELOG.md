@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.0](https://github.com/it-works-on-local-dev/skills/compare/v2.7.0...v2.8.0) (2026-12-30)
+
+
+### Features
+
+* take the reviewer as an optional parameter in ship, beads-ship and beads-run ([#92](https://github.com/it-works-on-local-dev/skills/issues/92)) ([0138f06](https://github.com/it-works-on-local-dev/skills/commit/0138f0677ae1accfa488b51218de45fd519bcd03))
+
 ## [2.7.0](https://github.com/it-works-on-local-dev/skills/compare/v2.6.0...v2.7.0) (2026-12-22)
 
 
