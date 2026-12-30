@@ -216,7 +216,7 @@ The plugin's PR skills read the reviews on a pull request and act on them. They 
 - another review bot;
 - no reviewer.
 
-The workflow's own README covers calling it, creating the GitHub App it posts as, the Codex and Antigravity credentials, and its versioning. You don't need to write the calling workflow yourself: `/iwol:setup` writes the stub for you when you choose this reviewer, as `.github/workflows/code-review.yml` calling `code-review.yml@v2`, the tag that moves to each compatible 2.x release. A repository whose stub still calls `claude-code-review.yml@v1`, frozen at 1.2.1 with Claude as its only engine, keeps working: the PR skills read both versions' signals, and `/iwol:setup` offers to move the stub to v2 when it re-checks the repository.
+The workflow's own README and the pages under its `docs/` cover calling it, creating the GitHub App it posts as, the Codex and Antigravity credentials, and its versioning. You don't need to write the calling workflow yourself: `/iwol:setup` writes the stub for you when you choose this reviewer, as `.github/workflows/code-review.yml` calling `code-review.yml@v2`, the tag that moves to each compatible 2.x release. A repository whose stub still calls `claude-code-review.yml@v1`, frozen at 1.2.1 with Claude as its only engine, keeps working: the PR skills read both versions' signals, and `/iwol:setup` offers to move the stub to v2 when it re-checks the repository.
 
 ## Checks this repository runs on itself
 
